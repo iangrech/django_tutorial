@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} &middot; TODO{% endblock %}
+
+{% block content %}
+<section class="result-layout">
+    <article class="card result-card">
+        <p class="eyebrow">Challenge {{ challenge_number }} &middot; TODO</p>
+        <h1>{{ title }}</h1>
+        <p class="card-lede">
+            This step is a scaffold placeholder. It runs, but its logic has not
+            been implemented yet.
+        </p>
+        <div class="result-box">
+            <p><strong>Your task:</strong> {{ hint }}</p>
+        </div>
+        <p class="note">
+            Search the project for <code>TODO</code>, implement the view, form
+            and template, then add a test before moving on.
+        </p>
+        <a class="button" href="{% url 'capture:home' %}">Back to home</a>
+    </article>
+</section>
+{% endblock %}

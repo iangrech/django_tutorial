@@ -1,0 +1,55 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}Tickers · MarketBoard{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">Skeleton</p>
+    <h1>Follow the market, one snapshot at a time.</h1>
+    <p class="lede">
+      TODO: show the latest price annotation and make this dropdown navigate to
+      the selected ticker.
+    </p>
+
+    <form class="ticker-picker" method="get" action="{% url 'stocks:home' %}">
+      <label for="symbol">Choose a ticker</label>
+      <div class="inline-controls">
+        <select id="symbol" name="symbol">
+          <option value="">Select a company…</option>
+          {% for ticker in tickers %}
+            <option value="{{ ticker.symbol }}">{{ ticker.symbol }} — {{ ticker.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="button" type="submit">View history</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading">
+      <h2>Tracked tickers</h2>
+      <span class="count">{{ tickers|length }} total</span>
+    </div>
+    {% if tickers %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Symbol</th><th>Company</th><th>Latest stored price</th></tr></thead>
+          <tbody>
+            {% for ticker in tickers %}
+              <tr>
+                <td><span class="symbol">{{ ticker.symbol }}</span></td>
+                <td>{{ ticker.name }}</td>
+                <td>TODO: latest price</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>The board is empty</h3>
+        <p>Implement <code>seed_demo_data</code>, then run it to add demo tickers.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

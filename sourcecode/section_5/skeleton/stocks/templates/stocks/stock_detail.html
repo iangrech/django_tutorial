@@ -1,0 +1,66 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}{{ ticker.symbol }} · Stock Tracker{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Price history</div>
+      <h1>{{ ticker.symbol }} <span class="muted">· {{ ticker.name }}</span></h1>
+      <p class="lead">
+        {{ period_label }} · server-rendered with Matplotlib
+        {% if latest %}&middot; latest ${{ latest.price|floatformat:2 }} at {{ latest.observed_at|date:"M j, Y H:i" }}{% endif %}
+      </p>
+    </div>
+    <a class="btn btn-secondary" href="{% url 'stock_list' %}">← All stocks</a>
+  </div>
+
+  <section class="card" aria-label="Price chart">
+    <div class="period-controls" role="group" aria-label="Select chart period">
+      {% for choice in period_choices %}
+        <a class="period-button{% if choice.selected %} is-active{% endif %}"
+           href="?period={{ choice.key }}"
+           {% if choice.selected %}aria-current="page"{% endif %}>{{ choice.label }}</a>
+      {% endfor %}
+    </div>
+
+    <div class="empty-state">
+      <strong>Chart TODO</strong>
+      Implement <code>render_price_chart()</code> in
+      <code>stocks/services/charts.py</code>, then replace this scaffold panel
+      with an <code>&lt;img&gt;</code> pointing at
+      <code>{% url 'chart_png' ticker.symbol %}?period={{ period }}</code>.
+      <br><br>
+      The endpoint currently returns HTTP 501 until the chart service exists.
+      {% if not has_data %}<br><br>There are no data points in this range yet.{% endif %}
+    </div>
+  </section>
+
+  <section class="card" aria-label="Price data table">
+    <h2>Data points</h2>
+    {% if snapshots %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Observed at</th>
+              <th class="num">Price (USD)</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for snapshot in snapshots %}
+              <tr>
+                <td>{{ snapshot.observed_at|date:"M j, Y H:i" }}</td>
+                <td class="num">${{ snapshot.price|floatformat:2 }}</td>
+                <td><span class="small muted">{{ snapshot.source }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No snapshots in this range.</p>
+    {% endif %}
+  </section>
+{% endblock %}

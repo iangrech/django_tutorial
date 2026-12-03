@@ -1,0 +1,79 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}Manage access · MarketBoard{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'stocks:home' %}">← All tickers</a></p>
+
+  <section class="detail-head">
+    <div>
+      <p class="eyebrow">Staff only</p>
+      <h1>Manage account access</h1>
+      <p class="muted">
+        Blocking sets <code>is_active=False</code>. A custom middleware logs an
+        already signed-in user out on their next request.
+      </p>
+    </div>
+  </section>
+
+  <section class="panel block-panel" aria-labelledby="block-form-heading">
+    <div class="panel-heading">
+      <h2 id="block-form-heading">Block or unblock a user</h2>
+    </div>
+    <form method="post" action="{% url 'block-user' %}" class="block-form">
+      {% csrf_token %}
+      <div class="form-row">
+        <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+        {{ form.username }}
+        {% for error in form.username.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="button-row">
+        <button class="button button-danger" type="submit" name="action" value="block">Block user</button>
+        <button class="button button-secondary" type="submit" name="action" value="unblock">Unblock user</button>
+      </div>
+      <p class="help-text">
+        Staff cannot block themselves; only superusers can change staff or
+        superuser accounts.
+      </p>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="users-heading">
+    <div class="panel-heading">
+      <h2 id="users-heading">All users</h2>
+      <span class="count">{{ users|length }} total</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Username</th>
+            <th scope="col">Email</th>
+            <th scope="col">Status</th>
+            <th scope="col">Role</th>
+            <th scope="col">Last login</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for account in users %}
+            <tr>
+              <td><strong>{{ account.username }}</strong></td>
+              <td>{{ account.email|default:"—" }}</td>
+              <td>
+                {% if account.is_active %}
+                  <span class="badge badge-yahoo">active</span>
+                {% else %}
+                  <span class="badge badge-demo">blocked</span>
+                {% endif %}
+              </td>
+              <td>{% if account.is_staff %}Staff{% else %}Member{% endif %}</td>
+              <td>{{ account.last_login|date:"Y-m-d H:i"|default:"Never" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5">No users yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

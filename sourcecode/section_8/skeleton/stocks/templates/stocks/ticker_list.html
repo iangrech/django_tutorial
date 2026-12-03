@@ -1,0 +1,46 @@
+{% extends "stocks/base.html" %}
+{% block title %}Tickers - DjangoFinSim{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Companies</p>
+    <h1>Tickers</h1>
+  </div>
+  <p class="muted">{{ tickers|length }} companies tracked</p>
+</div>
+
+<section class="panel">
+  {% if tickers %}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Symbol</th><th>Company</th><th>Headquarters</th>
+            <th>Coordinates</th><th>Latest price</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ticker in tickers %}
+            <tr>
+              <td><a class="symbol" href="{% url 'stocks:ticker-detail' ticker.symbol %}">{{ ticker.symbol }}</a></td>
+              <td>{{ ticker.name }}</td>
+              <td>{{ ticker.hq_name|default:"-" }}</td>
+              <td class="coords">
+                {% if ticker.has_hq_location %}
+                  {{ ticker.latitude }}, {{ ticker.longitude }}
+                {% else %}-{% endif %}
+              </td>
+              <td class="numeric">
+                {% if ticker.latest_price %}${{ ticker.latest_price|floatformat:2 }}{% else %}-{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty-state">No tickers found. Run the <code>seed_demo_data</code> command.</p>
+  {% endif %}
+</section>
+{% endblock %}

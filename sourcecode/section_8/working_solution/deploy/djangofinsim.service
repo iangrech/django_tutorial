@@ -1,0 +1,34 @@
+# systemd unit for a bare-metal Linux deployment.
+# Install at /etc/systemd/system/djangofinsim.service, then:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now djangofinsim
+#   sudo systemctl status djangofinsim
+# The environment file is readable only by root; keep secrets out of Git.
+
+[Unit]
+Description=DjangoFinSim Django app (gunicorn)
+Documentation=file:///srv/djangofinsim/deploy/README.md
+After=network.target postgresql.service
+Wants=network.target
+
+[Service]
+Type=simple
+User=djangofinsim
+Group=www-data
+WorkingDirectory=/srv/djangofinsim
+EnvironmentFile=/etc/djangofinsim/djangofinsim.env
+ExecStart=/srv/djangofinsim/.venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8000 \
+    --workers 3 \
+    --timeout 60 \
+    --access-logfile - \
+    --error-logfile -
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=5
+PrivateTmp=true
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

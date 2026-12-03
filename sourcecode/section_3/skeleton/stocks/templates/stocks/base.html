@@ -1,0 +1,36 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MarketBoard{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'stocks/css/site.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="{% url 'stocks:home' %}">
+        <span class="brand-mark" aria-hidden="true">MB</span>
+        <span>MarketBoard</span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="{% url 'stocks:home' %}">Tickers</a>
+        <a href="/api/docs/">API docs</a>
+        <a href="/admin/">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    {% if messages %}
+      <div class="messages">{% for message in messages %}<p class="message">{{ message }}</p>{% endfor %}</div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Educational demo. TODO: add a clear data-source disclaimer.</p>
+  </footer>
+</body>
+</html>

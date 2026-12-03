@@ -1,0 +1,77 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}Tickers · MarketBoard{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">Django ORM + REST API</p>
+    <h1>Follow the market, one snapshot at a time.</h1>
+    <p class="lede">
+      Pick a ticker to see its stored price history. The same data is available
+      as JSON under <code>/api/</code>.
+    </p>
+
+    <form class="ticker-picker" method="get" action="{% url 'stocks:home' %}">
+      <label for="symbol">Choose a ticker</label>
+      <div class="inline-controls">
+        <select id="symbol" name="symbol" required>
+          <option value="">Select a company…</option>
+          {% for ticker in tickers %}
+            <option value="{{ ticker.symbol }}">{{ ticker.symbol }} — {{ ticker.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="button" type="submit">View history</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="ticker-heading">
+    <div class="panel-heading">
+      <h2 id="ticker-heading">Tracked tickers</h2>
+      <span class="count">{{ tickers|length }} total</span>
+    </div>
+
+    {% if tickers %}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Symbol</th>
+              <th scope="col">Company</th>
+              <th scope="col">Latest stored price</th>
+              <th scope="col">Observed</th>
+              <th scope="col"><span class="visually-hidden">Open</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ticker in tickers %}
+              <tr>
+                <td><span class="symbol">{{ ticker.symbol }}</span></td>
+                <td>{{ ticker.name }}</td>
+                <td>
+                  {% if ticker.latest_price %}
+                    ${{ ticker.latest_price|floatformat:2 }}
+                  {% else %}
+                    <span class="muted">No prices yet</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if ticker.latest_observed_at %}
+                    {{ ticker.latest_observed_at|date:"Y-m-d H:i" }} UTC
+                  {% else %}—{% endif %}
+                </td>
+                <td><a href="{% url 'stocks:detail' ticker.symbol %}">View →</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>The board is empty</h3>
+        <p>Load the demo companies and their price history:</p>
+        <pre><code>python manage.py seed_demo_data</code></pre>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

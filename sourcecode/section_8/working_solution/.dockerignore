@@ -1,0 +1,13 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+*.sqlite3
+.env
+.env.*
+!.env.production.example
+staticfiles/
+deploy/certs/
+*.log
+.DS_Store

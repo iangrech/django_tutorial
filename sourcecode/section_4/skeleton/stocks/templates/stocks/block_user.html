@@ -1,0 +1,36 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}Manage access · MarketBoard{% endblock %}
+
+{% block content %}
+  <section class="detail-head">
+    <div>
+      <p class="eyebrow">Staff scaffold</p>
+      <h1>Manage account access</h1>
+      <p class="muted">
+        TODO: add a username form with Block/Unblock actions, messages, and a
+        table showing account status.
+      </p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading"><h2>All users</h2></div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Username</th><th>Active?</th><th>Staff?</th></tr></thead>
+        <tbody>
+          {% for account in users %}
+            <tr>
+              <td>{{ account.username }}</td>
+              <td>{{ account.is_active }}</td>
+              <td>{{ account.is_staff }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3">No users yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

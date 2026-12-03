@@ -1,0 +1,42 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}Log in · MarketBoard{% endblock %}
+
+{% block content %}
+  <section class="auth-shell">
+    <div class="auth-card">
+      <p class="eyebrow">Welcome back</p>
+      <h1>Log in</h1>
+      <p class="muted">Stock pages require an account.</p>
+
+      {% if form.non_field_errors %}
+        <div class="form-errors" role="alert">
+          {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'login' %}" class="stacked-form" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+
+        <div class="form-row">
+          <label for="{{ form.username.id_for_label }}">Username</label>
+          {{ form.username }}
+          {% for error in form.username.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="form-row">
+          <label for="{{ form.password.id_for_label }}">Password</label>
+          {{ form.password }}
+          {% for error in form.password.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+        </div>
+
+        <button class="button button-block" type="submit">Log in</button>
+      </form>
+
+      <p class="auth-footer">
+        New here? <a href="{% url 'register' %}">Create an account</a>.
+      </p>
+    </div>
+  </section>
+{% endblock %}

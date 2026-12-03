@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Your result &middot; DjangoFinSim{% endblock %}
+
+{% block content %}
+<section class="result-layout">
+    <article class="card result-card">
+        <p class="eyebrow">Challenge {{ challenge_number }} &middot; Result</p>
+        <h1>Your completed capture</h1>
+
+        <div class="result-box">
+            <p class="result-sentence">{{ sentence }}</p>
+        </div>
+
+        <dl class="answer-summary">
+            <div>
+                <dt>First name</dt>
+                <dd>{{ options.first_name }}</dd>
+            </div>
+            <div>
+                <dt>Surname</dt>
+                <dd>{{ options.surname }}</dd>
+            </div>
+            <div>
+                <dt>Country</dt>
+                <dd>{{ options.country }}</dd>
+            </div>
+            <div>
+                <dt>Date of birth</dt>
+                <dd>{{ options.date_of_birth|date:"j F Y" }}</dd>
+            </div>
+        </dl>
+
+        {% if challenge_number == 1 %}
+            <p class="note">
+                This result was calculated on the server from the hidden fields
+                that made the round trip. Nothing was stored in your session.
+            </p>
+            <div class="form-actions">
+                <a class="button" href="{% url 'capture:challenge1_name' %}">Start over</a>
+                <a class="text-link" href="{% url 'capture:home' %}">Back to home</a>
+            </div>
+        {% else %}
+            <p class="note">
+                Your answers are still in the session. Use the links below to
+                change an answer, or clear everything and start again.
+            </p>
+            <div class="edit-links" aria-label="Edit an answer">
+                <a href="{% url 'capture:challenge2_name' %}">Edit first name</a>
+                <a href="{% url 'capture:challenge2_surname' %}">Edit surname</a>
+                <a href="{% url 'capture:challenge2_country' %}">Edit country</a>
+                <a href="{% url 'capture:challenge2_dob' %}">Edit date of birth</a>
+            </div>
+            <div class="form-actions">
+                <form method="post" action="{% url 'capture:challenge2_reset' %}">
+                    {% csrf_token %}
+                    <button class="button danger" type="submit">Start over and clear session</button>
+                </form>
+                <a class="text-link" href="{% url 'capture:home' %}">Back to home</a>
+            </div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}{{ ticker.symbol }} · MarketBoard{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'stocks:home' %}">← All tickers</a></p>
+  <section class="detail-head">
+    <div>
+      <p class="eyebrow">Skeleton</p>
+      <h1>{{ ticker.symbol }} <span class="muted">/ {{ ticker.name }}</span></h1>
+      <p class="muted">TODO: clamp and display the history limit.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading"><h2>History table</h2></div>
+    {% if prices %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Observed (UTC)</th><th>Price</th><th>Source</th></tr></thead>
+          <tbody>
+            {% for snapshot in prices %}
+              <tr>
+                <td>{{ snapshot.observed_at|date:"Y-m-d H:i" }}</td>
+                <td>${{ snapshot.price|floatformat:2 }}</td>
+                <td>{{ snapshot.source }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No price snapshots yet</h3>
+        <p>TODO: implement the fetch service and command.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

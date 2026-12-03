@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}API capture &middot; DjangoFinSim{% endblock %}
+
+{% block content %}
+<section class="hero compact">
+    <p class="eyebrow">Section 2 &middot; Challenge 2</p>
+    <h1>Capture with an API-powered finish.</h1>
+    <p class="hero-lede">
+        The four steps happen in the browser, and the final sentence is built
+        by two real JSON requests: first to the age endpoint, then to the
+        build-string endpoint.
+    </p>
+</section>
+
+<section class="api-capture-layout"
+         id="api-capture"
+         data-api-capture
+         data-age-url="{% url 'api:age' %}"
+         data-build-url="{% url 'api:build-string' %}">
+    <article class="card api-capture-card">
+        <nav class="wizard-progress" aria-label="Capture progress">
+            <span class="wizard-dot is-current" data-progress-dot>1<span class="visually-hidden">: first name</span></span>
+            <span class="wizard-dot" data-progress-dot>2<span class="visually-hidden">: surname</span></span>
+            <span class="wizard-dot" data-progress-dot>3<span class="visually-hidden">: country</span></span>
+            <span class="wizard-dot" data-progress-dot>4<span class="visually-hidden">: date of birth</span></span>
+        </nav>
+        <p class="step-count">Step <span data-step-number>1</span> of 4</p>
+
+        <form id="api-capture-form" class="api-capture-form" novalidate>
+            {% csrf_token %}
+
+            <section class="wizard-step" data-step="0">
+                <h2>What is your first name?</h2>
+                <p class="card-lede">
+                    Nothing is sent until you reach the final step and press the
+                    API button.
+                </p>
+                <div class="field">
+                    <label for="api-first-name">First name</label>
+                    <input id="api-first-name"
+                           name="first_name"
+                           type="text"
+                           maxlength="80"
+                           autocomplete="given-name"
+                           placeholder="Ada"
+                           autofocus>
+                    <p class="field-error" data-error-for="first_name" role="alert" hidden></p>
+                </div>
+                <div class="wizard-actions">
+                    <button class="button" type="button" data-next>Continue to surname</button>
+                </div>
+            </section>
+
+            <section class="wizard-step" data-step="1" hidden>
+                <h2>And your surname?</h2>
+                <p class="card-lede">The value stays in this form as you move forward.</p>
+                <div class="field">
+                    <label for="api-surname">Surname</label>
+                    <input id="api-surname"
+                           name="surname"
+                           type="text"
+                           maxlength="80"
+                           autocomplete="family-name"
+                           placeholder="Lovelace">
+                    <p class="field-error" data-error-for="surname" role="alert" hidden></p>
+                </div>
+                <div class="wizard-actions">
+                    <button class="button button-quiet" type="button" data-back>Back</button>
+                    <button class="button" type="button" data-next>Continue to country</button>
+                </div>
+            </section>
+
+            <section class="wizard-step" data-step="2" hidden>
+                <h2>Where are you from?</h2>
+                <p class="card-lede">This country is passed to the build-string API.</p>
+                <div class="field">
+                    <label for="api-country">Country</label>
+                    <select id="api-country" name="country">
+                        <option value="">Choose a country</option>
+                        {% for value, label in countries %}
+                            <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="field-error" data-error-for="country" role="alert" hidden></p>
+                </div>
+                <div class="wizard-actions">
+                    <button class="button button-quiet" type="button" data-back>Back</button>
+                    <button class="button" type="button" data-next>Continue to date of birth</button>
+                </div>
+            </section>
+
+            <section class="wizard-step" data-step="3" hidden>
+                <h2>When were you born?</h2>
+                <p class="card-lede">
+                    The age API validates the date server-side and returns exact
+                    completed years and months.
+                </p>
+                <div class="field">
+                    <label for="api-dob">Date of birth</label>
+                    <input id="api-dob"
+                           name="date_of_birth"
+                           type="date">
+                    <p class="help-text">Future dates are rejected by the API.</p>
+                    <p class="field-error" data-error-for="date_of_birth" role="alert" hidden></p>
+                </div>
+                <div class="wizard-actions">
+                    <button class="button button-quiet" type="button" data-back>Back</button>
+                    <button class="button" type="submit" data-submit>Calculate with the API</button>
+                </div>
+            </section>
+
+            <div class="form-alert" data-form-error role="alert" hidden></div>
+        </form>
+
+        <div class="result-box api-result" data-api-result tabindex="-1" hidden>
+            <p class="eyebrow">The API says</p>
+            <p class="result-sentence" data-sentence></p>
+            <p class="api-proof">
+                Built in the browser from
+                <code>POST {% url 'api:age' %}</code> and
+                <code>POST {% url 'api:build-string' %}</code>.
+            </p>
+            <button class="button" type="button" data-restart>Start again</button>
+        </div>
+
+        <noscript>
+            <div class="noscript-note">
+                <strong>JavaScript is switched off.</strong>
+                This browser-driven wizard needs JavaScript to call the API.
+                You can still use the fully server-rendered
+                <a href="{% url 'capture:challenge1_name' %}">Challenge 1 capture</a>
+                instead.
+            </div>
+        </noscript>
+    </article>
+
+    <aside class="card api-info">
+        <p class="eyebrow">Under the hood</p>
+        <h2>Two requests, one sentence.</h2>
+        <ol class="api-steps">
+            <li>
+                <code>POST /api/age/</code> receives
+                <code>{"birth_date": "..."}</code> and returns
+                <code>{"age": "YY yrs and MM months"}</code>.
+            </li>
+            <li>
+                <code>POST /api/build-string/</code> receives the name, country,
+                age and the word <code>old.</code> as a list of parts, then joins
+                them with single spaces.
+            </li>
+        </ol>
+        <p>
+            Validation errors from either endpoint are shown in the form rather
+            than as a browser alert.
+        </p>
+        <a class="text-link" href="{% url 'api-docs' %}">Open the Swagger docs &rarr;</a>
+    </aside>
+</section>
+
+<script src="{% static 'js/api_capture.js' %}" defer></script>
+{% endblock %}

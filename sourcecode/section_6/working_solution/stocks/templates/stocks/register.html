@@ -1,0 +1,48 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}Create account · Stock Tracker{% endblock %}
+
+{% block content %}
+  <section class="card form-card">
+    <div class="eyebrow">Get started</div>
+    <h1>Create an account</h1>
+    <p class="lead">
+      Your email address is used for price alerts and the “email me prices”
+      button. It is never shown to other users.
+    </p>
+
+    {% if form.non_field_errors %}
+      <ul class="errorlist">{{ form.non_field_errors }}</ul>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-row">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+      <div class="form-row">
+        <label for="{{ form.email.id_for_label }}">Email</label>
+        {{ form.email }}
+        {% if form.email.help_text %}<div class="help-text">{{ form.email.help_text }}</div>{% endif %}
+        {{ form.email.errors }}
+      </div>
+      <div class="form-row">
+        <label for="{{ form.password1.id_for_label }}">Password</label>
+        {{ form.password1 }}
+        <div class="help-text">{{ form.password1.help_text }}</div>
+        {{ form.password1.errors }}
+      </div>
+      <div class="form-row">
+        <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+        {{ form.password2 }}
+        {{ form.password2.errors }}
+      </div>
+      <div class="form-actions">
+        <button class="btn" type="submit">Create account</button>
+        <a href="{% url 'login' %}">I already have an account</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}Price alerts · Stock Tracker{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Notifications</div>
+      <h1>Your price alerts</h1>
+      <p class="lead">
+        We check active alerts when <code>python manage.py check_alerts</code> runs
+        and email you when the latest quote crosses your threshold.
+      </p>
+    </div>
+    <a class="btn btn-secondary" href="{% url 'stock_list' %}">← All stocks</a>
+  </div>
+
+  <div class="card" style="border-style: dashed; background: #fffbeb;">
+    <strong>Scaffold TODO:</strong>
+    the alert form and delete buttons are UI placeholders. Implement saving,
+    ownership-safe deletion, and the email helper in
+    <code>stocks/services/mailer.py</code>. The page is otherwise fully wired.
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>Create an alert</h2>
+      {% if has_email %}
+        <p class="small muted">Notifications go to <strong>{{ user.email }}</strong>.</p>
+      {% else %}
+        <div class="empty-state">
+          <strong>Add an email address first</strong>
+          Update your profile in the <a href="/admin/">Django admin</a>; alert
+          emails need a destination.
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'alert_list' %}">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <ul class="errorlist">{{ form.non_field_errors }}</ul>
+        {% endif %}
+        <div class="form-row">
+          <label for="{{ form.ticker.id_for_label }}">Ticker</label>
+          {{ form.ticker }}
+          {{ form.ticker.errors }}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.threshold.id_for_label }}">Threshold (USD)</label>
+          {{ form.threshold }}
+          {% if form.threshold.help_text %}<div class="help-text">{{ form.threshold.help_text }}</div>{% endif %}
+          {{ form.threshold.errors }}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.direction.id_for_label }}">Notify me when the price</label>
+          {{ form.direction }}
+          {{ form.direction.errors }}
+        </div>
+        <div class="form-actions">
+          <button class="btn" type="submit">Create alert</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Active and past alerts</h2>
+      {% if alerts %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th class="num">Threshold</th>
+                <th>Direction</th>
+                <th>Status</th>
+                <th>Last triggered</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for alert in alerts %}
+                <tr>
+                  <td><a class="symbol" href="{% url 'stock_detail' alert.ticker.symbol %}">{{ alert.ticker.symbol }}</a></td>
+                  <td class="num">${{ alert.threshold|floatformat:2 }}</td>
+                  <td>{{ alert.get_direction_display }}</td>
+                  <td>
+                    {% if alert.active %}
+                      <span class="badge badge-good">Active</span>
+                    {% else %}
+                      <span class="badge">Paused</span>
+                    {% endif %}
+                  </td>
+                  <td class="small muted">
+                    {% if alert.last_triggered_at %}{{ alert.last_triggered_at|date:"M j, Y H:i" }}{% else %}Never{% endif %}
+                  </td>
+                  <td>
+                    <form class="inline-form" method="post" action="{% url 'alert_delete' alert.pk %}">
+                      {% csrf_token %}
+                      <button class="btn btn-small btn-danger" type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <strong>No alerts yet</strong>
+          Create one with the form to start watching a threshold.
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

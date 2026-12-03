@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}DjangoFinSim Section 2 skeleton{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <p class="eyebrow">Section 2 skeleton</p>
+    <h1>Build the captures and the API.</h1>
+    <p class="hero-lede">
+        The project, routes, form stubs, API stubs, templates and CSS are in
+        place. Search for <code>TODO</code> and work through the server-rendered
+        challenges before adding the API-powered pages.
+    </p>
+</section>
+
+<section class="challenge-grid">
+    <article class="card challenge-card">
+        <span class="challenge-number">01</span>
+        <h2>No cache</h2>
+        <p>Carry answers in hidden inputs on ordinary POST forms.</p>
+        <a class="button" href="{% url 'capture:challenge1_name' %}">Open Challenge 1</a>
+    </article>
+    <article class="card challenge-card accent">
+        <span class="challenge-number">02</span>
+        <h2>Session</h2>
+        <p>Persist answers in the session and prefill each step.</p>
+        <a class="button" href="{% url 'capture:challenge2_name' %}">Open Challenge 2</a>
+    </article>
+</section>
+
+<section class="section2-block">
+    <div class="section-heading">
+        <p class="eyebrow">Section 2 scaffolds</p>
+        <h2>API-powered pages</h2>
+        <p class="hero-lede">
+            The endpoint stubs return HTTP 501 until you implement them. The
+            Swagger route and page templates are ready for your work.
+        </p>
+    </div>
+    <div class="challenge-grid">
+        <article class="card challenge-card">
+            <span class="challenge-number">03</span>
+            <h2>API capture</h2>
+            <p>TODO: wire this four-step wizard to the age and build-string APIs.</p>
+            <a class="button" href="{% url 'capture:api_capture' %}">Open API capture</a>
+        </article>
+        <article class="card challenge-card">
+            <span class="challenge-number">04</span>
+            <h2>Quote lookup</h2>
+            <p>TODO: implement the finance service and display its source.</p>
+            <a class="button" href="{% url 'capture:quote' %}">Open quote page</a>
+        </article>
+    </div>
+</section>
+
+<section class="card explainer">
+    <div class="explainer-heading">
+        <h2>API documentation</h2>
+        <a class="text-link" href="{% url 'api-docs' %}">Swagger UI &rarr;</a>
+    </div>
+    <p class="note">
+        TODO: remove <code>exclude=True</code> from the API views and add proper
+        <code>@extend_schema</code> details as you implement them.
+    </p>
+</section>
+
+<section class="card explainer">
+    <h2>Suggested order</h2>
+    <ul class="tick-list">
+        <li>Complete <code>capture/age.py</code> and write its tests.</li>
+        <li>Build the hidden-field Challenge 1 flow.</li>
+        <li>Add the session keys and Challenge 2 flow.</li>
+        <li>Add the reset form, validation and exact result sentence.</li>
+    </ul>
+</section>
+{% endblock %}

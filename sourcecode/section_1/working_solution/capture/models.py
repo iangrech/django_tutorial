@@ -1,0 +1,27 @@
+"""A small audit log of completed captures, visible in Django admin."""
+from django.db import models
+
+from .constants import COUNTRY_CHOICES
+
+
+class CaptureSubmission(models.Model):
+    CHALLENGE_ONE = "challenge1"
+    CHALLENGE_TWO = "challenge2"
+    CHALLENGE_CHOICES = [
+        (CHALLENGE_ONE, "Challenge 1 - hidden fields"),
+        (CHALLENGE_TWO, "Challenge 2 - session"),
+    ]
+
+    first_name = models.CharField(max_length=80)
+    surname = models.CharField(max_length=80)
+    country = models.CharField(max_length=80, choices=COUNTRY_CHOICES)
+    date_of_birth = models.DateField()
+    challenge = models.CharField(max_length=20, choices=CHALLENGE_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.first_name} {self.surname} ({self.get_challenge_display()})"

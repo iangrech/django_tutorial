@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} &middot; DjangoFinSim{% endblock %}
+
+{% block content %}
+<section class="step-layout">
+    <aside class="step-aside">
+        <p class="eyebrow">Challenge {{ challenge_number }}</p>
+        <h2 class="aside-title">{{ challenge_title }}</h2>
+        <p class="aside-copy">
+            {% if challenge_number == 1 %}
+                Values travel in hidden inputs and are never saved between requests.
+            {% else %}
+                Values are stored in your session and prefilled when you return.
+            {% endif %}
+        </p>
+        <a class="text-link" href="{% url 'capture:home' %}">Back to home</a>
+    </aside>
+
+    <article class="card step-card">
+        <nav class="progress" aria-label="Capture progress">
+            {% for label in step_labels %}
+                <span class="progress-step{% if forloop.counter < step_number %} is-done{% elif forloop.counter == step_number %} is-current{% endif %}"
+                      {% if forloop.counter == step_number %}aria-current="step"{% endif %}>
+                    <span class="progress-dot">{{ forloop.counter }}</span>
+                    <span class="progress-label">{{ label }}</span>
+                </span>
+            {% endfor %}
+        </nav>
+
+        <p class="step-count">Step {{ step_number }} of {{ step_labels|length }}</p>
+        <h1>{{ title }}</h1>
+        <p class="card-lede">{{ prompt }}</p>
+
+        <form method="post" action="{{ form_action }}" class="capture-form" novalidate>
+            {% csrf_token %}
+
+            {# Earlier answers live here in Challenge 1. #}
+            {% for hidden in form.hidden_fields %}
+                {{ hidden }}
+            {% endfor %}
+
+            {% if form.non_field_errors %}
+                <div class="form-alert" role="alert">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="field{% if field.errors %} has-error{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                    <p class="help-text">{{ field.help_text }}</p>
+                {% endif %}
+                {% if field.errors %}
+                    <ul class="field-errors" role="alert">
+                        {% for error in field.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="form-actions">
+                <button class="button" type="submit">{{ submit_label }}</button>
+                {% if back_url %}
+                    <a class="text-link" href="{{ back_url }}">Go back one step</a>
+                {% endif %}
+            </div>
+        </form>
+
+        {% if challenge_number == 1 %}
+            <p class="footnote">
+                Reloading any page after step 1 sends you back to the beginning.
+            </p>
+        {% else %}
+            <p class="footnote">
+                Your answers are in this browser's session. They disappear when
+                you start over or the session expires.
+            </p>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

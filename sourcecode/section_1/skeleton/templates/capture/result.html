@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Result &middot; DjangoFinSim{% endblock %}
+
+{% block content %}
+{# TODO: render the exact result sentence and the appropriate restart controls. #}
+<section class="result-layout">
+    <article class="card result-card">
+        <p class="eyebrow">Challenge {{ challenge_number }} &middot; Result</p>
+        <h1>TODO: result page</h1>
+        <div class="result-box">
+            <p class="result-sentence">
+                TODO: &lt;first&gt; &lt;surname&gt; from &lt;country&gt; is
+                &lt;YY&gt; yrs and &lt;MM&gt; months old.
+            </p>
+        </div>
+        <p class="note">
+            Replace this with the value calculated in the view. Challenge 1
+            starts over with a link; Challenge 2 needs edit links and a CSRF
+            start-over form.
+        </p>
+    </article>
+</section>
+{% endblock %}

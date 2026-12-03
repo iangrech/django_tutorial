@@ -1,0 +1,37 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}DjangoFinSim{% endblock %}</title>
+    <meta name="description" content="A tiny hands-on Django data-capture lab.">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="shell header-inner">
+            <a class="brand" href="{% url 'capture:home' %}">
+                <span class="brand-mark" aria-hidden="true">S</span>
+                <span>DjangoFinSim</span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="{% url 'capture:home' %}">Home</a>
+                <a href="{% url 'capture:challenge1_name' %}">Challenge 1</a>
+                <a href="{% url 'capture:challenge2_name' %}">Challenge 2</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main" class="shell main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="shell">
+            <p>Built for learning Django &middot; SQLite &middot; server-rendered forms</p>
+        </div>
+    </footer>
+</body>
+</html>

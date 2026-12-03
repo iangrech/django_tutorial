@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}DjangoFinSim skeleton{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <p class="eyebrow">Section 1 skeleton</p>
+    <h1>Build the capture flow.</h1>
+    <p class="hero-lede">
+        This scaffold has the project, app, routes, forms and templates in
+        place. Search for <code>TODO</code> and work through the two challenges.
+    </p>
+</section>
+
+<section class="challenge-grid">
+    <article class="card challenge-card">
+        <span class="challenge-number">01</span>
+        <h2>No cache</h2>
+        <p>Carry answers in hidden inputs on ordinary POST forms.</p>
+        <a class="button" href="{% url 'capture:challenge1_name' %}">Open Challenge 1</a>
+    </article>
+    <article class="card challenge-card accent">
+        <span class="challenge-number">02</span>
+        <h2>Session</h2>
+        <p>Persist answers in the session and prefill each step.</p>
+        <a class="button" href="{% url 'capture:challenge2_name' %}">Open Challenge 2</a>
+    </article>
+</section>
+
+<section class="card explainer">
+    <h2>Suggested order</h2>
+    <ul class="tick-list">
+        <li>Complete <code>capture/age.py</code> and write its tests.</li>
+        <li>Build the hidden-field Challenge 1 flow.</li>
+        <li>Add the session keys and Challenge 2 flow.</li>
+        <li>Add the reset form, validation and exact result sentence.</li>
+    </ul>
+</section>
+{% endblock %}

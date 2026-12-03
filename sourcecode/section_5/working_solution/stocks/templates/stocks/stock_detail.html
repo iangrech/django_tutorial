@@ -1,0 +1,69 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}{{ ticker.symbol }} · Stock Tracker{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Price history</div>
+      <h1>{{ ticker.symbol }} <span class="muted">· {{ ticker.name }}</span></h1>
+      <p class="lead">
+        {{ period_label }} · server-rendered with Matplotlib
+        {% if latest %}&middot; latest ${{ latest.price|floatformat:2 }} at {{ latest.observed_at|date:"M j, Y H:i" }}{% endif %}
+      </p>
+    </div>
+    <a class="btn btn-secondary" href="{% url 'stock_list' %}">← All stocks</a>
+  </div>
+
+  <section class="card" aria-label="Price chart">
+    <div class="period-controls" role="group" aria-label="Select chart period">
+      {% for choice in period_choices %}
+        <a class="period-button{% if choice.selected %} is-active{% endif %}"
+           href="?period={{ choice.key }}"
+           {% if choice.selected %}aria-current="page"{% endif %}>{{ choice.label }}</a>
+      {% endfor %}
+    </div>
+
+    {% if has_data %}
+      <img class="price-chart"
+           src="{% url 'chart_png' ticker.symbol %}?period={{ period }}"
+           alt="Line chart of {{ ticker.symbol }} prices for {{ period_label|lower }}"
+           width="990" height="462">
+    {% else %}
+      <div class="empty-state">
+        <strong>No price data for {{ period_label|lower }}</strong>
+        Try another range, or add data with
+        <code>python manage.py seed_demo_data</code> /
+        <code>python manage.py fetch_prices</code>.
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-label="Price data table">
+    <h2>Data points</h2>
+    {% if snapshots %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Observed at</th>
+              <th class="num">Price (USD)</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for snapshot in snapshots %}
+              <tr>
+                <td>{{ snapshot.observed_at|date:"M j, Y H:i" }}</td>
+                <td class="num">${{ snapshot.price|floatformat:2 }}</td>
+                <td><span class="small muted">{{ snapshot.source }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No snapshots in this range.</p>
+    {% endif %}
+  </section>
+{% endblock %}

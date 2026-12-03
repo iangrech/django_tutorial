@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Quote lookup TODO &middot; DjangoFinSim{% endblock %}
+
+{% block content %}
+<section class="hero compact">
+    <p class="eyebrow">Section 2 &middot; Challenge 3 scaffold</p>
+    <h1>Quote lookup TODO.</h1>
+    <p class="hero-lede">
+        Validate a ticker, call the finance service on the server, and show the
+        source and fallback status clearly.
+    </p>
+</section>
+
+<section class="quote-layout">
+    <article class="card quote-card">
+        <form method="get" action="{% url 'capture:quote' %}" class="quote-form" novalidate>
+            <div class="field{% if form.ticker.errors %} has-error{% endif %}">
+                <label for="{{ form.ticker.id_for_label }}">{{ form.ticker.label }}</label>
+                {{ form.ticker }}
+                {% if form.ticker.errors %}
+                    <ul class="field-errors" role="alert">
+                        {% for error in form.ticker.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+                <p class="help-text">TODO: validate allowed ticker characters.</p>
+            </div>
+            <button class="button" type="submit">Get quote</button>
+        </form>
+
+        <section class="quote-result">
+            <p class="eyebrow">Result</p>
+            <h2>TODO: quote display</h2>
+            <p class="note">
+                Render ticker, price, currency, as_of and source. Make it
+                unmistakable when the source is demo data rather than a live
+                Yahoo Finance quote.
+            </p>
+            {% if quote %}
+                <p>TODO: implement quote_page() so it passes a quote here.</p>
+            {% endif %}
+        </section>
+    </article>
+
+    <aside class="card api-info">
+        <p class="eyebrow">Finance service</p>
+        <h2>Build the fallback</h2>
+        <ul class="tick-list single-column">
+            <li>Use <code>requests.get</code> with a short timeout.</li>
+            <li>Send an identifying User-Agent.</li>
+            <li>Parse Yahoo's chart JSON defensively.</li>
+            <li>Return deterministic demo data with a clear source label if needed.</li>
+        </ul>
+        <a class="text-link" href="{% url 'api-docs' %}">Swagger scaffold &rarr;</a>
+    </aside>
+</section>
+{% endblock %}

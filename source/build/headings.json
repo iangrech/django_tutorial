@@ -1,0 +1,758 @@
+[
+  {
+    "id": "h_1",
+    "level": 1,
+    "text": "Section 0 \u2014 Introduction: The Observatory",
+    "key": "0"
+  },
+  {
+    "id": "h_2",
+    "level": 2,
+    "text": "0.1 The story and the promise",
+    "key": "0.1"
+  },
+  {
+    "id": "h_3",
+    "level": 2,
+    "text": "0.2 How this tutorial works",
+    "key": "0.2"
+  },
+  {
+    "id": "h_4",
+    "level": 2,
+    "text": "0.3 The toolkit",
+    "key": "0.3"
+  },
+  {
+    "id": "h_5",
+    "level": 2,
+    "text": "0.4 Install and verify",
+    "key": "0.4"
+  },
+  {
+    "id": "h_6",
+    "level": 3,
+    "text": "Step 1 \u2014 Check Python",
+    "key": ""
+  },
+  {
+    "id": "h_7",
+    "level": 3,
+    "text": "Step 2 \u2014 Choose a workspace and create a virtual environment",
+    "key": ""
+  },
+  {
+    "id": "h_8",
+    "level": 3,
+    "text": "Step 3 \u2014 Install the tutorial's base packages",
+    "key": ""
+  },
+  {
+    "id": "h_9",
+    "level": 3,
+    "text": "Step 4 \u2014 Verify the installation",
+    "key": ""
+  },
+  {
+    "id": "h_10",
+    "level": 2,
+    "text": "0.5 Django in one page",
+    "key": "0.5"
+  },
+  {
+    "id": "h_11",
+    "level": 2,
+    "text": "0.6 The stock data we will use",
+    "key": "0.6"
+  },
+  {
+    "id": "h_12",
+    "level": 2,
+    "text": "0.7 Conventions and safety",
+    "key": "0.7"
+  },
+  {
+    "id": "h_13",
+    "level": 2,
+    "text": "0.8 The shape of a Django project",
+    "key": "0.8"
+  },
+  {
+    "id": "h_14",
+    "level": 2,
+    "text": "0.9 Checkpoint 0",
+    "key": "0.9"
+  },
+  {
+    "id": "h_15",
+    "level": 2,
+    "text": "0.10 How to use the companion code",
+    "key": "0.10"
+  },
+  {
+    "id": "h_16",
+    "level": 1,
+    "text": "Section 1 \u2014 First Light: Forms, Views and Templates",
+    "key": "1"
+  },
+  {
+    "id": "h_17",
+    "level": 2,
+    "text": "1.1 The challenge, in detail",
+    "key": "1.1"
+  },
+  {
+    "id": "h_18",
+    "level": 2,
+    "text": "1.2 Create the project and the app",
+    "key": "1.2"
+  },
+  {
+    "id": "h_19",
+    "level": 3,
+    "text": "Where do templates live?",
+    "key": ""
+  },
+  {
+    "id": "h_20",
+    "level": 2,
+    "text": "1.3 URLs: from a path to Python",
+    "key": "1.3"
+  },
+  {
+    "id": "h_21",
+    "level": 2,
+    "text": "1.4 Views: functions that answer requests",
+    "key": "1.4"
+  },
+  {
+    "id": "h_22",
+    "level": 2,
+    "text": "1.5 Templates: HTML with placeholders",
+    "key": "1.5"
+  },
+  {
+    "id": "h_23",
+    "level": 2,
+    "text": "1.6 Forms and validation",
+    "key": "1.6"
+  },
+  {
+    "id": "h_24",
+    "level": 2,
+    "text": "1.7 Carrying state without cache",
+    "key": "1.7"
+  },
+  {
+    "id": "h_25",
+    "level": 2,
+    "text": "1.8 Exact age arithmetic",
+    "key": "1.8"
+  },
+  {
+    "id": "h_26",
+    "level": 2,
+    "text": "1.9 The result page and the final POST",
+    "key": "1.9"
+  },
+  {
+    "id": "h_27",
+    "level": 2,
+    "text": "1.10 Challenge 2: sessions and pre-filled forms",
+    "key": "1.10"
+  },
+  {
+    "id": "h_28",
+    "level": 2,
+    "text": "1.11 Comparing the two challenges",
+    "key": "1.11"
+  },
+  {
+    "id": "h_29",
+    "level": 2,
+    "text": "1.12 Tests and checkpoint",
+    "key": "1.12"
+  },
+  {
+    "id": "h_30",
+    "level": 2,
+    "text": "1.13 Troubleshooting and extensions",
+    "key": "1.13"
+  },
+  {
+    "id": "h_31",
+    "level": 1,
+    "text": "Section 2 \u2014 Contracts: Building and Consuming APIs",
+    "key": "2"
+  },
+  {
+    "id": "h_32",
+    "level": 2,
+    "text": "2.1 Why an API on top of a website?",
+    "key": "2.1"
+  },
+  {
+    "id": "h_33",
+    "level": 2,
+    "text": "2.2 The shape of a JSON API",
+    "key": "2.2"
+  },
+  {
+    "id": "h_34",
+    "level": 2,
+    "text": "2.3 Install DRF and wire Swagger",
+    "key": "2.3"
+  },
+  {
+    "id": "h_35",
+    "level": 2,
+    "text": "2.4 Challenge 1a: build a sentence from a mixed list",
+    "key": "2.4"
+  },
+  {
+    "id": "h_36",
+    "level": 2,
+    "text": "2.5 Challenge 1b: the age endpoint",
+    "key": "2.5"
+  },
+  {
+    "id": "h_37",
+    "level": 2,
+    "text": "2.6 Challenge 2: consuming the API from a web page",
+    "key": "2.6"
+  },
+  {
+    "id": "h_38",
+    "level": 2,
+    "text": "2.7 Challenge 3: a current stock quote",
+    "key": "2.7"
+  },
+  {
+    "id": "h_39",
+    "level": 2,
+    "text": "2.8 Documenting the quote operation",
+    "key": "2.8"
+  },
+  {
+    "id": "h_40",
+    "level": 2,
+    "text": "2.9 Error handling, retries and timeouts",
+    "key": "2.9"
+  },
+  {
+    "id": "h_41",
+    "level": 2,
+    "text": "2.10 Tests and checkpoint",
+    "key": "2.10"
+  },
+  {
+    "id": "h_42",
+    "level": 2,
+    "text": "2.11 Troubleshooting and extensions",
+    "key": "2.11"
+  },
+  {
+    "id": "h_43",
+    "level": 1,
+    "text": "Section 3 \u2014 The Vault: PostgreSQL, Models and History",
+    "key": "3"
+  },
+  {
+    "id": "h_44",
+    "level": 2,
+    "text": "3.1 From files to a database",
+    "key": "3.1"
+  },
+  {
+    "id": "h_45",
+    "level": 2,
+    "text": "3.2 Set up PostgreSQL",
+    "key": "3.2"
+  },
+  {
+    "id": "h_46",
+    "level": 3,
+    "text": "Option A \u2014 Docker Compose (recommended for learning)",
+    "key": ""
+  },
+  {
+    "id": "h_47",
+    "level": 3,
+    "text": "Option B \u2014 a local PostgreSQL installation",
+    "key": ""
+  },
+  {
+    "id": "h_48",
+    "level": 3,
+    "text": "Option C \u2014 SQLite for a two-minute demo",
+    "key": ""
+  },
+  {
+    "id": "h_49",
+    "level": 2,
+    "text": "3.3 The schema",
+    "key": "3.3"
+  },
+  {
+    "id": "h_50",
+    "level": 3,
+    "text": "The PostgreSQL DDL",
+    "key": ""
+  },
+  {
+    "id": "h_51",
+    "level": 2,
+    "text": "3.4 Models: the Python view of the schema",
+    "key": "3.4"
+  },
+  {
+    "id": "h_52",
+    "level": 2,
+    "text": "3.5 Migrations",
+    "key": "3.5"
+  },
+  {
+    "id": "h_53",
+    "level": 2,
+    "text": "3.6 CRUD with the ORM",
+    "key": "3.6"
+  },
+  {
+    "id": "h_54",
+    "level": 2,
+    "text": "3.7 Challenge 1: fetch and store a list of quotes",
+    "key": "3.7"
+  },
+  {
+    "id": "h_55",
+    "level": 2,
+    "text": "3.8 Challenge 2: a historical price page",
+    "key": "3.8"
+  },
+  {
+    "id": "h_56",
+    "level": 2,
+    "text": "3.9 The same data through the API",
+    "key": "3.9"
+  },
+  {
+    "id": "h_57",
+    "level": 2,
+    "text": "3.10 Idempotency, time and money",
+    "key": "3.10"
+  },
+  {
+    "id": "h_58",
+    "level": 2,
+    "text": "3.11 Tests and checkpoint",
+    "key": "3.11"
+  },
+  {
+    "id": "h_59",
+    "level": 2,
+    "text": "3.12 Troubleshooting and extensions",
+    "key": "3.12"
+  },
+  {
+    "id": "h_60",
+    "level": 1,
+    "text": "Section 4 \u2014 The Gatehouse: Security and Administration",
+    "key": "4"
+  },
+  {
+    "id": "h_61",
+    "level": 2,
+    "text": "4.1 The threat model, briefly",
+    "key": "4.1"
+  },
+  {
+    "id": "h_62",
+    "level": 2,
+    "text": "4.2 Django's auth building blocks",
+    "key": "4.2"
+  },
+  {
+    "id": "h_63",
+    "level": 2,
+    "text": "4.3 Challenge 1: require credentials",
+    "key": "4.3"
+  },
+  {
+    "id": "h_64",
+    "level": 2,
+    "text": "4.4 Challenge 2: create a new user",
+    "key": "4.4"
+  },
+  {
+    "id": "h_65",
+    "level": 2,
+    "text": "4.5 Challenge 3: block a user",
+    "key": "4.5"
+  },
+  {
+    "id": "h_66",
+    "level": 2,
+    "text": "4.6 The admin site",
+    "key": "4.6"
+  },
+  {
+    "id": "h_67",
+    "level": 2,
+    "text": "4.7 Security hardening beyond the login form",
+    "key": "4.7"
+  },
+  {
+    "id": "h_68",
+    "level": 2,
+    "text": "4.8 Tests and checkpoint",
+    "key": "4.8"
+  },
+  {
+    "id": "h_69",
+    "level": 2,
+    "text": "4.9 Troubleshooting and extensions",
+    "key": "4.9"
+  },
+  {
+    "id": "h_70",
+    "level": 1,
+    "text": "Section 5 \u2014 Seeing the Shape: Charts with Matplotlib",
+    "key": "5"
+  },
+  {
+    "id": "h_71",
+    "level": 2,
+    "text": "5.1 Why generate the chart on the server?",
+    "key": "5.1"
+  },
+  {
+    "id": "h_72",
+    "level": 2,
+    "text": "5.2 Matplotlib in a web process",
+    "key": "5.2"
+  },
+  {
+    "id": "h_73",
+    "level": 2,
+    "text": "5.3 The chart service",
+    "key": "5.3"
+  },
+  {
+    "id": "h_74",
+    "level": 2,
+    "text": "5.4 The endpoint and the period controls",
+    "key": "5.4"
+  },
+  {
+    "id": "h_75",
+    "level": 2,
+    "text": "5.5 The data table below the chart",
+    "key": "5.5"
+  },
+  {
+    "id": "h_76",
+    "level": 2,
+    "text": "5.6 Performance, caching and honesty",
+    "key": "5.6"
+  },
+  {
+    "id": "h_77",
+    "level": 2,
+    "text": "5.7 Tests and checkpoint",
+    "key": "5.7"
+  },
+  {
+    "id": "h_78",
+    "level": 2,
+    "text": "5.8 Troubleshooting and extensions",
+    "key": "5.8"
+  },
+  {
+    "id": "h_79",
+    "level": 1,
+    "text": "Section 6 \u2014 The Signal: Sending Email",
+    "key": "6"
+  },
+  {
+    "id": "h_80",
+    "level": 2,
+    "text": "6.1 Transactional email vs marketing email",
+    "key": "6.1"
+  },
+  {
+    "id": "h_81",
+    "level": 2,
+    "text": "6.2 Email backends: console, file, memory, SMTP",
+    "key": "6.2"
+  },
+  {
+    "id": "h_82",
+    "level": 2,
+    "text": "6.3 The alert model",
+    "key": "6.3"
+  },
+  {
+    "id": "h_83",
+    "level": 3,
+    "text": "\"Crossed\" is doing some work here",
+    "key": ""
+  },
+  {
+    "id": "h_84",
+    "level": 2,
+    "text": "6.4 The alert form and ownership",
+    "key": "6.4"
+  },
+  {
+    "id": "h_85",
+    "level": 2,
+    "text": "6.5 Challenge 1: the check_alerts command",
+    "key": "6.5"
+  },
+  {
+    "id": "h_86",
+    "level": 3,
+    "text": "Scheduling it",
+    "key": ""
+  },
+  {
+    "id": "h_87",
+    "level": 2,
+    "text": "6.6 Challenge 2: email the latest prices from the website",
+    "key": "6.6"
+  },
+  {
+    "id": "h_88",
+    "level": 2,
+    "text": "6.7 Deliverability, privacy and trust",
+    "key": "6.7"
+  },
+  {
+    "id": "h_89",
+    "level": 2,
+    "text": "6.8 Tests and checkpoint",
+    "key": "6.8"
+  },
+  {
+    "id": "h_90",
+    "level": 2,
+    "text": "6.9 Troubleshooting and extensions",
+    "key": "6.9"
+  },
+  {
+    "id": "h_91",
+    "level": 1,
+    "text": "Section 7 \u2014 The Atlas: Putting Headquarters on a Map",
+    "key": "7"
+  },
+  {
+    "id": "h_92",
+    "level": 2,
+    "text": "7.1 What maps need",
+    "key": "7.1"
+  },
+  {
+    "id": "h_93",
+    "level": 2,
+    "text": "7.2 Add headquarters fields to the model",
+    "key": "7.2"
+  },
+  {
+    "id": "h_94",
+    "level": 2,
+    "text": "7.3 Configure the Google Maps key",
+    "key": "7.3"
+  },
+  {
+    "id": "h_95",
+    "level": 2,
+    "text": "7.4 The map template",
+    "key": "7.4"
+  },
+  {
+    "id": "h_96",
+    "level": 2,
+    "text": "7.5 The no-key and no-coordinate fallbacks",
+    "key": "7.5"
+  },
+  {
+    "id": "h_97",
+    "level": 2,
+    "text": "7.6 Server-side vs client-side geocoding",
+    "key": "7.6"
+  },
+  {
+    "id": "h_98",
+    "level": 2,
+    "text": "7.7 Privacy, cost and reliability",
+    "key": "7.7"
+  },
+  {
+    "id": "h_99",
+    "level": 2,
+    "text": "7.8 Tests and checkpoint",
+    "key": "7.8"
+  },
+  {
+    "id": "h_100",
+    "level": 2,
+    "text": "7.9 Troubleshooting and extensions",
+    "key": "7.9"
+  },
+  {
+    "id": "h_101",
+    "level": 1,
+    "text": "Section 8 \u2014 Open to the World: Deploying on a Public Webserver",
+    "key": "8"
+  },
+  {
+    "id": "h_102",
+    "level": 2,
+    "text": "8.1 What changes when the site is public",
+    "key": "8.1"
+  },
+  {
+    "id": "h_103",
+    "level": 2,
+    "text": "8.2 Settings from the environment",
+    "key": "8.2"
+  },
+  {
+    "id": "h_104",
+    "level": 2,
+    "text": "8.3 Gunicorn: the application server",
+    "key": "8.3"
+  },
+  {
+    "id": "h_105",
+    "level": 2,
+    "text": "8.4 Nginx: TLS, headers and static files",
+    "key": "8.4"
+  },
+  {
+    "id": "h_106",
+    "level": 2,
+    "text": "8.5 Docker",
+    "key": "8.5"
+  },
+  {
+    "id": "h_107",
+    "level": 2,
+    "text": "8.6 Windows and macOS",
+    "key": "8.6"
+  },
+  {
+    "id": "h_108",
+    "level": 2,
+    "text": "8.7 Challenge 1: obtain a signed certificate",
+    "key": "8.7"
+  },
+  {
+    "id": "h_109",
+    "level": 3,
+    "text": "Prerequisites for a public certificate",
+    "key": ""
+  },
+  {
+    "id": "h_110",
+    "level": 3,
+    "text": "Linux: Certbot with Nginx",
+    "key": ""
+  },
+  {
+    "id": "h_111",
+    "level": 3,
+    "text": "macOS: Certbot",
+    "key": ""
+  },
+  {
+    "id": "h_112",
+    "level": 3,
+    "text": "Windows: Win-acme",
+    "key": ""
+  },
+  {
+    "id": "h_113",
+    "level": 3,
+    "text": "Install and verify",
+    "key": ""
+  },
+  {
+    "id": "h_114",
+    "level": 2,
+    "text": "8.8 Health checks, static files and backups",
+    "key": "8.8"
+  },
+  {
+    "id": "h_115",
+    "level": 2,
+    "text": "8.9 Security checklist and go-live",
+    "key": "8.9"
+  },
+  {
+    "id": "h_116",
+    "level": 2,
+    "text": "8.10 Troubleshooting and extensions",
+    "key": "8.10"
+  },
+  {
+    "id": "h_117",
+    "level": 1,
+    "text": "Section 9 \u2014 The Padlock: A Signed-Certificate Laboratory",
+    "key": "9"
+  },
+  {
+    "id": "h_118",
+    "level": 2,
+    "text": "9.1 What a signed certificate actually is",
+    "key": "9.1"
+  },
+  {
+    "id": "h_119",
+    "level": 2,
+    "text": "9.2 ACME and Let's Encrypt",
+    "key": "9.2"
+  },
+  {
+    "id": "h_120",
+    "level": 2,
+    "text": "9.3 Linux: issue a certificate",
+    "key": "9.3"
+  },
+  {
+    "id": "h_121",
+    "level": 2,
+    "text": "9.4 macOS: issue a certificate",
+    "key": "9.4"
+  },
+  {
+    "id": "h_122",
+    "level": 2,
+    "text": "9.5 Windows: issue a certificate",
+    "key": "9.5"
+  },
+  {
+    "id": "h_123",
+    "level": 2,
+    "text": "9.6 The companion scripts, line by line",
+    "key": "9.6"
+  },
+  {
+    "id": "h_124",
+    "level": 2,
+    "text": "9.7 Install, reload and verify",
+    "key": "9.7"
+  },
+  {
+    "id": "h_125",
+    "level": 2,
+    "text": "9.8 Renewal and monitoring",
+    "key": "9.8"
+  },
+  {
+    "id": "h_126",
+    "level": 2,
+    "text": "9.9 The challenge, troubleshooting and extensions",
+    "key": "9.9"
+  }
+]

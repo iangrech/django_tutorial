@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}API capture TODO &middot; DjangoFinSim{% endblock %}
+
+{% block content %}
+<section class="hero compact">
+    <p class="eyebrow">Section 2 &middot; Challenge 2 scaffold</p>
+    <h1>API-powered capture TODO.</h1>
+    <p class="hero-lede">
+        Build a four-step wizard here. It must call the age API and then the
+        build-string API to create the final sentence.
+    </p>
+</section>
+
+<section class="api-capture-layout"
+         id="api-capture"
+         data-api-capture
+         data-age-url="{% url 'api:age' %}"
+         data-build-url="{% url 'api:build-string' %}">
+    <article class="card api-capture-card">
+        <p class="eyebrow">Your task</p>
+        <h2>Create the wizard markup</h2>
+        <p class="card-lede">
+            TODO: add four <code>.wizard-step</code> blocks with fields named
+            <code>first_name</code>, <code>surname</code>, <code>country</code>
+            and <code>date_of_birth</code>. Include:
+        </p>
+        <ul class="tick-list single-column">
+            <li>A progress indicator and per-field error containers.</li>
+            <li>A CSRF token in the form.</li>
+            <li>Buttons with <code>data-next</code>, <code>data-back</code> and a final submit.</li>
+            <li>A hidden result box with <code>data-sentence</code>.</li>
+        </ul>
+
+        <form id="api-capture-form" class="api-capture-form" novalidate>
+            {% csrf_token %}
+            {# TODO: replace this placeholder with the four wizard steps. #}
+            <div class="form-alert" role="note">
+                Wizard fields are not implemented yet. Use the server-rendered
+                <a href="{% url 'capture:challenge1_name' %}">Challenge 1</a>
+                until the JS and API are finished.
+            </div>
+            <div class="form-alert" data-form-error role="alert" hidden></div>
+        </form>
+
+        <div class="result-box api-result" data-api-result tabindex="-1" hidden>
+            <p class="result-sentence" data-sentence>TODO: API sentence</p>
+        </div>
+
+        <noscript>
+            <div class="noscript-note">
+                <strong>JavaScript is switched off.</strong>
+                The interactive wizard needs JavaScript. Use the
+                <a href="{% url 'capture:challenge1_name' %}">server-rendered Challenge 1</a>
+                instead.
+            </div>
+        </noscript>
+    </article>
+
+    <aside class="card api-info">
+        <p class="eyebrow">Endpoints</p>
+        <h2>Two requests</h2>
+        <ol class="api-steps">
+            <li><code>POST /api/age/</code> with <code>{"birth_date": "..."}</code>.</li>
+            <li><code>POST /api/build-string/</code> with a parts list containing the returned age.</li>
+        </ol>
+        <p class="note">
+            TODO: send the CSRF token in an <code>X-CSRFToken</code> header and
+            show API validation errors in the form.
+        </p>
+    </aside>
+</section>
+
+<script src="{% static 'js/api_capture.js' %}" defer></script>
+{% endblock %}

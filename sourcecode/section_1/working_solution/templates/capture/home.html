@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}DjangoFinSim &middot; Section 1{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <p class="eyebrow">Section 1 &middot; Django forms without the magic</p>
+    <h1>Capture the same details two ways.</h1>
+    <p class="hero-lede">
+        Both challenges collect a first name, surname, country and date of birth
+        one step at a time. The difference is how earlier answers survive the
+        journey to the final page.
+    </p>
+</section>
+
+<section class="challenge-grid" aria-label="Challenges">
+    <article class="card challenge-card">
+        <span class="challenge-number">01</span>
+        <h2>No cache</h2>
+        <p>
+            Carry each answer forward in a hidden input on an ordinary POST
+            form. There is no session and no cache: reload any step and the
+            journey starts again.
+        </p>
+        <a class="button" href="{% url 'capture:challenge1_name' %}">Start Challenge 1</a>
+    </article>
+
+    <article class="card challenge-card accent">
+        <span class="challenge-number">02</span>
+        <h2>Session</h2>
+        <p>
+            Remember answers in the signed session cookie so each step is
+            prefilled, revisiting is possible, and a start-over link clears the
+            lot.
+        </p>
+        <a class="button" href="{% url 'capture:challenge2_name' %}">Start Challenge 2</a>
+    </article>
+</section>
+
+<section class="card explainer">
+    <h2>What you are practising</h2>
+    <ul class="tick-list">
+        <li>Django forms with CSRF protection and server-side validation.</li>
+        <li>Reading and writing the session safely, one small step at a time.</li>
+        <li>Exact completed-date age maths without a third-party date library.</li>
+        <li>Tests for the boring edge cases that make date maths trustworthy.</li>
+    </ul>
+</section>
+{% endblock %}

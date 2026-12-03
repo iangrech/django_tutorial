@@ -1,0 +1,119 @@
+{% extends "stocks/base.html" %}
+{% block title %}{{ ticker.symbol }} - DjangoFinSim{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'stocks:ticker-list' %}">Tickers</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ ticker.symbol }}</span>
+</nav>
+
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">{{ ticker.symbol }}</p>
+    <h1>{{ ticker.name }}</h1>
+  </div>
+  <div class="price-block">
+    <span class="muted">Latest price</span>
+    <strong class="price">
+      {% if ticker.latest_price %}${{ ticker.latest_price|floatformat:2 }}{% else %}-{% endif %}
+    </strong>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-heading">
+    <h2>Headquarters</h2>
+  </div>
+  <div class="hq-layout">
+    <div class="hq-details">
+      <h3>{{ ticker.hq_name|default:"Headquarters not recorded" }}</h3>
+      <p>{{ ticker.hq_address|default:"Add an address in the Django admin." }}</p>
+      {% if ticker.has_hq_location %}
+        <dl class="facts">
+          <dt>Latitude</dt><dd>{{ ticker.latitude }}</dd>
+          <dt>Longitude</dt><dd>{{ ticker.longitude }}</dd>
+        </dl>
+      {% endif %}
+    </div>
+
+    <div class="map-column">
+      <div id="hq-map" class="map"
+           data-latitude="{{ ticker.latitude|default:'' }}"
+           data-longitude="{{ ticker.longitude|default:'' }}"
+           data-label="{{ ticker.hq_name|default:ticker.symbol|escapejs }}"></div>
+
+      {% if google_maps_api_key and ticker.has_hq_location %}
+        <p class="map-note">Map provided by the Google Maps JavaScript API.</p>
+        <script>
+          // Called by the Google Maps loader once the API is ready.
+          function initHqMap() {
+            const node = document.getElementById("hq-map");
+            const position = {
+              lat: parseFloat(node.dataset.latitude),
+              lng: parseFloat(node.dataset.longitude)
+            };
+            const map = new google.maps.Map(node, {
+              center: position,
+              zoom: 14,
+              mapTypeControl: false,
+              streetViewControl: false
+            });
+            new google.maps.Marker({
+              position: position,
+              map: map,
+              title: node.dataset.label
+            });
+          }
+        </script>
+        <script async defer
+          src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key|urlencode }}&callback=initHqMap&loading=async"></script>
+      {% elif ticker.has_hq_location %}
+        <iframe
+          class="map"
+          title="OpenStreetMap location of {{ ticker.hq_name|escape }}"
+          src="https://www.openstreetmap.org/export/embed.html?bbox={{ map_bbox|urlencode }}&amp;layer=mapnik&amp;marker={{ ticker.latitude }},{{ ticker.longitude }}"
+          loading="lazy"></iframe>
+        <p class="map-note fallback-note">
+          <strong>Google Maps key not configured.</strong>
+          Showing an OpenStreetMap fallback. Set <code>GOOGLE_MAPS_API_KEY</code>
+          in <code>.env</code> to enable the Google map.
+        </p>
+      {% else %}
+        <div class="map map-placeholder">
+          <p>No headquarters coordinates have been recorded for this ticker yet.</p>
+        </div>
+        <p class="map-note">Add them in the Django admin to enable the map.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <h2>Price history</h2>
+    <span class="muted">Latest 12 snapshots</span>
+  </div>
+  {% if recent_snapshots %}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>Observed (UTC)</th><th>Price</th><th>Source</th></tr>
+        </thead>
+        <tbody>
+          {% for snapshot in recent_snapshots %}
+            <tr>
+              <td>{{ snapshot.observed_at|date:"Y-m-d H:i" }}</td>
+              <td class="numeric">${{ snapshot.price|floatformat:2 }}</td>
+              <td><span class="badge">{{ snapshot.source }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty-state">No price history yet.</p>
+  {% endif %}
+</section>
+
+{% endblock %}

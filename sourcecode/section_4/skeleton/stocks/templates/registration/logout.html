@@ -1,0 +1,14 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}Logged out · MarketBoard{% endblock %}
+
+{% block content %}
+  <section class="auth-shell">
+    <div class="auth-card">
+      <p class="eyebrow">Session ended</p>
+      <h1>You are logged out</h1>
+      <p class="muted">TODO: customise this page and add any helpful links.</p>
+      <p class="auth-footer"><a class="button" href="{% url 'login' %}">Log in again</a></p>
+    </div>
+  </section>
+{% endblock %}

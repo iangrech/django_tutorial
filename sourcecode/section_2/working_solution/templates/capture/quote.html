@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Quote lookup &middot; DjangoFinSim{% endblock %}
+
+{% block content %}
+<section class="hero compact">
+    <p class="eyebrow">Section 2 &middot; Challenge 3</p>
+    <h1>Ask for a ticker. Get a quote.</h1>
+    <p class="hero-lede">
+        The server calls Yahoo Finance with a short timeout and a User-Agent.
+        If the network or API is unavailable, you get deterministic demo data
+        with the source clearly labelled.
+    </p>
+</section>
+
+<section class="quote-layout">
+    <article class="card quote-card">
+        <form method="get" action="{% url 'capture:quote' %}" class="quote-form" novalidate>
+            <div class="field{% if form.ticker.errors %} has-error{% endif %}">
+                <label for="{{ form.ticker.id_for_label }}">{{ form.ticker.label }}</label>
+                {{ form.ticker }}
+                {% if form.ticker.errors %}
+                    <ul class="field-errors" role="alert">
+                        {% for error in form.ticker.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                <p class="help-text">Try AAPL, MSFT, BRK-B or ^GSPC.</p>
+            </div>
+            <button class="button" type="submit">Get current quote</button>
+        </form>
+
+        {% if quote %}
+            <section class="quote-result" aria-live="polite">
+                <div class="quote-heading">
+                    <p class="eyebrow">Ticker</p>
+                    <div class="ticker-line">
+                        <h2>{{ quote.ticker }}</h2>
+                        {% if quote.is_demo %}
+                            <span class="badge badge-demo">Demo fallback</span>
+                        {% else %}
+                            <span class="badge badge-live">Live quote</span>
+                        {% endif %}
+                    </div>
+                    <p class="quote-price">
+                        {{ quote.price|floatformat:2 }}
+                        <span>{{ quote.currency }}</span>
+                    </p>
+                </div>
+
+                <dl class="answer-summary">
+                    <div>
+                        <dt>Source</dt>
+                        <dd>{{ quote.source }}</dd>
+                    </div>
+                    <div>
+                        <dt>As of</dt>
+                        <dd>{{ quote.as_of }}</dd>
+                    </div>
+                    <div>
+                        <dt>Ticker</dt>
+                        <dd>{{ quote.ticker }}</dd>
+                    </div>
+                    <div>
+                        <dt>Currency</dt>
+                        <dd>{{ quote.currency }}</dd>
+                    </div>
+                </dl>
+
+                {% if quote.is_demo %}
+                    <p class="form-alert demo-note" role="note">
+                        <strong>This is not a live market price.</strong>
+                        Yahoo Finance could not be reached or returned unusable
+                        data, so the page is showing deterministic demo data.
+                        The source above says
+                        <strong>“{{ quote.source }}”</strong>.
+                    </p>
+                {% else %}
+                    <p class="note">
+                        Data came from Yahoo Finance's public chart endpoint.
+                        Quotes can be delayed and are not financial advice.
+                    </p>
+                {% endif %}
+            </section>
+        {% endif %}
+    </article>
+
+    <aside class="card api-info">
+        <p class="eyebrow">How it behaves</p>
+        <h2>Graceful failure is a feature.</h2>
+        <ul class="tick-list single-column">
+            <li>The request uses a four-second timeout.</li>
+            <li>It sends an identifying User-Agent.</li>
+            <li>Malformed or unavailable responses become demo data.</li>
+            <li>The <code>source</code> field always tells you which you got.</li>
+        </ul>
+        <p>
+            The same service powers the JSON endpoint
+            <code>GET /api/quote/?ticker=AAPL</code>.
+        </p>
+        <a class="text-link" href="{% url 'api-docs' %}">Explore the API &rarr;</a>
+    </aside>
+</section>
+{% endblock %}

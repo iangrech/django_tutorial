@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}DjangoFinSim &middot; Section 2{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <p class="eyebrow">Sections 1 &amp; 2 &middot; forms, sessions and a real API</p>
+    <h1>Capture the same details two ways.</h1>
+    <p class="hero-lede">
+        Both challenges collect a first name, surname, country and date of birth
+        one step at a time. The difference is how earlier answers survive the
+        journey to the final page.
+    </p>
+</section>
+
+<section class="challenge-grid" aria-label="Challenges">
+    <article class="card challenge-card">
+        <span class="challenge-number">01</span>
+        <h2>No cache</h2>
+        <p>
+            Carry each answer forward in a hidden input on an ordinary POST
+            form. There is no session and no cache: reload any step and the
+            journey starts again.
+        </p>
+        <a class="button" href="{% url 'capture:challenge1_name' %}">Start Challenge 1</a>
+    </article>
+
+    <article class="card challenge-card accent">
+        <span class="challenge-number">02</span>
+        <h2>Session</h2>
+        <p>
+            Remember answers in the signed session cookie so each step is
+            prefilled, revisiting is possible, and a start-over link clears the
+            lot.
+        </p>
+        <a class="button" href="{% url 'capture:challenge2_name' %}">Start Challenge 2</a>
+    </article>
+</section>
+
+<section class="section2-block">
+    <div class="section-heading">
+        <p class="eyebrow">Section 2 &middot; APIs in the browser</p>
+        <h2>Add a JSON API and fetch it for real.</h2>
+        <p class="hero-lede">
+            The original challenge pages still work exactly as before. These
+            additions use the same data with DRF, JavaScript <code>fetch</code>,
+            and live market data (or clearly labelled demo data).
+        </p>
+    </div>
+    <div class="challenge-grid">
+        <article class="card challenge-card api-card">
+            <span class="challenge-number">03</span>
+            <h2>API capture</h2>
+            <p>
+                The same four-step capture, but the final sentence is computed
+                by calling the age and build-string endpoints from the browser.
+            </p>
+            <a class="button" href="{% url 'capture:api_capture' %}">Open API capture</a>
+        </article>
+        <article class="card challenge-card api-card">
+            <span class="challenge-number">04</span>
+            <h2>Quote lookup</h2>
+            <p>
+                Enter a ticker. The server asks Yahoo Finance for a quote and
+                shows you whether the price is live or labelled demo data.
+            </p>
+            <a class="button" href="{% url 'capture:quote' %}">Look up a quote</a>
+        </article>
+    </div>
+</section>
+
+<section class="card explainer">
+    <div class="explainer-heading">
+        <h2>Explore the API</h2>
+        <a class="text-link" href="{% url 'api-docs' %}">Swagger UI &rarr;</a>
+    </div>
+    <p class="api-endpoints">
+        <code>POST /api/build-string/</code>
+        <code>POST /api/age/</code>
+        <code>GET /api/quote/?ticker=AAPL</code>
+        <code>GET /api/schema/</code>
+    </p>
+</section>
+
+<section class="card explainer">
+    <h2>What you are practising</h2>
+    <ul class="tick-list">
+        <li>Django forms with CSRF protection and server-side validation.</li>
+        <li>Reading and writing the session safely, one small step at a time.</li>
+        <li>Exact completed-date age maths without a third-party date library.</li>
+        <li>Tests for the boring edge cases that make date maths trustworthy.</li>
+    </ul>
+</section>
+{% endblock %}

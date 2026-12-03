@@ -1,0 +1,31 @@
+{% extends "stocks/base.html" %}
+{% block title %}Log in - DjangoFinSim{% endblock %}
+
+{% block content %}
+<div class="auth-card panel">
+  <p class="eyebrow">Welcome back</p>
+  <h1>Log in to DjangoFinSim</h1>
+  <p class="muted">Stock pages require an account. The API is read-only and public.</p>
+
+  {% if form.errors %}
+    <div class="form-errors" role="alert">
+      Your username and password did not match. Please try again.
+    </div>
+  {% endif %}
+
+  <form method="post" action="{% url 'login' %}" class="stacked-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.GET.next }}">
+    <label for="id_username">Username</label>
+    <input id="id_username" type="text" name="username" autocomplete="username" required autofocus>
+    <label for="id_password">Password</label>
+    <input id="id_password" type="password" name="password" autocomplete="current-password" required>
+    <button class="button" type="submit">Log in</button>
+  </form>
+
+  <p class="hint">
+    For a local demo account run
+    <code>python manage.py seed_demo_data --with-demo-user</code>.
+  </p>
+</div>
+{% endblock %}

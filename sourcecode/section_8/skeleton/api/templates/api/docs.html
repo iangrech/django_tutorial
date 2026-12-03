@@ -1,0 +1,79 @@
+{% extends "stocks/base.html" %}
+{% block title %}API docs - DjangoFinSim{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">OpenAPI 3</p>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ description }}</p>
+  </div>
+  <a class="button secondary" href="{{ schema_url }}">Download schema</a>
+</div>
+
+<section class="panel">
+  <div class="panel-heading">
+    <h2>Endpoints</h2>
+    <span class="muted">Read-only API - no authentication required</span>
+  </div>
+
+  {% if endpoints %}
+    <div class="docs-grid">
+      {% for endpoint in endpoints %}
+        <article class="endpoint-card">
+          <div class="endpoint-head">
+            <span class="method {{ endpoint.method|lower }}">{{ endpoint.method }}</span>
+            <span class="endpoint-path">{{ endpoint.path }}</span>
+          </div>
+          <p>{{ endpoint.summary|default:"No summary" }}</p>
+          {% if endpoint.method == "GET" %}
+            <button type="button" class="try-button"
+                    data-url="{{ endpoint.url }}">Try it</button>
+            <pre class="try-result" aria-live="polite"></pre>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty-state">No API endpoints were discovered.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Using the schema</h2>
+  <p class="schema-note">
+    The raw OpenAPI schema is at <a href="{{ schema_url }}">{{ schema_url }}</a>.
+    Import it into Swagger Editor, Postman or Insomnia, or feed it to a client
+    generator. This documentation page is self-contained and does not download
+    Swagger UI from a CDN.
+  </p>
+</section>
+
+{{ schema_json|json_script:"openapi-schema" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Minimal "try it" helper for the read-only endpoints. It fetches the
+  // endpoint from the same origin and pretty-prints the JSON response.
+  document.querySelectorAll(".try-button").forEach(function (button) {
+    button.addEventListener("click", async function () {
+      const card = button.closest(".endpoint-card");
+      const output = card.querySelector(".try-result");
+      output.style.display = "block";
+      output.textContent = "Loading " + button.dataset.url + " ...";
+      try {
+        const response = await fetch(button.dataset.url, {
+          headers: { "Accept": "application/json" }
+        });
+        const text = await response.text();
+        let body = text;
+        try { body = JSON.stringify(JSON.parse(text), null, 2); } catch (error) { /* keep text */ }
+        output.textContent = "HTTP " + response.status + "\n\n" + body;
+      } catch (error) {
+        output.textContent = "Request failed: " + error.message;
+      }
+    });
+  });
+</script>
+{% endblock %}

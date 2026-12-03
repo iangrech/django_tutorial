@@ -1,0 +1,70 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}{{ ticker.symbol }} · MarketBoard{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'stocks:home' %}">← All tickers</a></p>
+
+  <section class="detail-head">
+    <div>
+      <p class="eyebrow">Price history</p>
+      <h1>{{ ticker.symbol }} <span class="muted">/ {{ ticker.name }}</span></h1>
+      <p class="muted">Showing the {{ prices|length }} most recent stored snapshots (limit {{ limit }}).</p>
+    </div>
+    <div class="quote-block">
+      {% with latest=prices.0 %}
+        {% if latest %}
+          <span class="stat-label">Latest stored price</span>
+          <strong class="big-price">${{ latest.price|floatformat:2 }}</strong>
+          <span class="muted">{{ latest.observed_at|date:"Y-m-d H:i" }} UTC</span>
+          <span class="badge badge-{{ latest.source }}">{{ latest.source }}</span>
+        {% else %}
+          <span class="muted">No snapshots stored for this ticker.</span>
+        {% endif %}
+      {% endwith %}
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="history-heading">
+    <div class="panel-heading">
+      <h2 id="history-heading">History table</h2>
+      <span class="count">Ordered newest first</span>
+    </div>
+
+    {% if prices %}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Observed (UTC)</th>
+              <th scope="col" class="numeric">Price</th>
+              <th scope="col">Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for snapshot in prices %}
+              <tr>
+                <td>{{ snapshot.observed_at|date:"Y-m-d H:i" }}</td>
+                <td class="numeric">${{ snapshot.price|floatformat:2 }}</td>
+                <td><span class="badge badge-{{ snapshot.source }}">{{ snapshot.source }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No price snapshots yet</h3>
+        <p>Fetch a current quote for this symbol:</p>
+        <pre><code>python manage.py fetch_prices {{ ticker.symbol }}</code></pre>
+      </div>
+    {% endif %}
+  </section>
+
+  <aside class="api-note">
+    <h2>Want this as JSON?</h2>
+    <p>Try the API route instead of the server-rendered page:</p>
+    <pre><code>curl http://127.0.0.1:8000/api/prices/{{ ticker.symbol }}/?limit=10</code></pre>
+    <p>Interactive documentation lives at <a href="/api/docs/">/api/docs/</a>.</p>
+  </aside>
+{% endblock %}
