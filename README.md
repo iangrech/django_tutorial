@@ -28,7 +28,7 @@ Tutorial”** on tutorial pages only. Every subsection ends with a small
 
 ## How to read it
 
-1. Read Section 0 to set up Python and understand the project shape.
+1. Read the Introduction to set up Python and understand the project shape.
 2. Work through Sections 1–8 in order. Each section starts with a task, then
    walks through the files, functions, Django syntax and template syntax.
 3. Use Section 9 to obtain and verify a signed TLS certificate.

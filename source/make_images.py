@@ -67,7 +67,7 @@ def footnote(ax, w, text):
 
 # ---------------------------------------------------------------- roadmap
 def fig_roadmap():
-    fig, ax = canvas(16, 9, "The flight plan", "Ten sections. One stock-market observatory, built one working request at a time.")
+    fig, ax = canvas(16, 9, "The flight plan", "An introduction and nine build sections. One observatory, built one request at a time.")
     cards = [
         ("0", "Introduction", "Set up tools\nand the story", ICE, BLUE),
         ("1", "Django basics", "Multi-page forms,\nno cache", SKY, BLUE),
@@ -84,10 +84,15 @@ def fig_roadmap():
     for i, (num, name, desc, fc, ec) in enumerate(cards):
         row, col = divmod(i, 5)
         x = x0 + col*(bw+gx); y = y0 - row*(bh+gy)
-        box(ax, x, y, bw, bh, f"Section {num}", name, fc=fc, ec=ec, fs=10.5, bfs=10.5)
-        ax.text(x+bw/2, y+bh*0.33, desc, ha="center", va="center", fontsize=9.2, color="#43505E")
-        ax.add_patch(Circle((x+0.38, y+bh-0.34), 0.23, facecolor=ec, edgecolor="none", zorder=4))
-        ax.text(x+0.38, y+bh-0.34, num, ha="center", va="center", fontsize=11, color=WHITE, weight="bold", zorder=5)
+        if num == "0":
+            # The introduction is not labelled with a section number.
+            box(ax, x, y, bw, bh, "Introduction", "", fc=fc, ec=ec, fs=11.5, bfs=10)
+            ax.text(x+bw/2, y+bh*0.36, desc, ha="center", va="center", fontsize=9.2, color="#43505E")
+        else:
+            box(ax, x, y, bw, bh, f"Section {num}", name, fc=fc, ec=ec, fs=10.5, bfs=10.5)
+            ax.text(x+bw/2, y+bh*0.33, desc, ha="center", va="center", fontsize=9.2, color="#43505E")
+            ax.add_patch(Circle((x+0.38, y+bh-0.34), 0.23, facecolor=ec, edgecolor="none", zorder=4))
+            ax.text(x+0.38, y+bh-0.34, num, ha="center", va="center", fontsize=11, color=WHITE, weight="bold", zorder=5)
         if col < 4:
             arrow(ax, x+bw+0.02, y+bh/2, x+bw+gx-0.02, y+bh/2, color=ec, lw=1.6)
     # visual cue that the path continues on the second row

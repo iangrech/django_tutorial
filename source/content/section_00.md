@@ -1,10 +1,10 @@
-# Section 0 — Introduction: The Observatory
+# Introduction
 
 > **The brief.** Build a small but real stock-market observatory with Django. It will accept user input, talk to a finance API, store prices in PostgreSQL, authenticate and block users, draw charts, send email, show a head office on a map, and finally run behind HTTPS on a public server. Every section is a challenge. Every challenge ends with code you can run.
 
-![Figure 1 — The tutorial roadmap: ten sections, one growing application.](images/fig00_roadmap.png)
+![Figure 1 — The tutorial roadmap: an introduction and nine build sections.](images/fig00_roadmap.png)
 
-*Figure 1 — The tutorial roadmap: ten sections, one growing application.*
+*Figure 1 — The tutorial roadmap: an introduction and nine build sections.*
 
 ## 0.1 The story and the promise
 

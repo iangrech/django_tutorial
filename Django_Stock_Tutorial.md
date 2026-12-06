@@ -14,7 +14,7 @@ The DjangoFinSim Project · First edition · 2026
 
 *Page numbers appear in the Word and PDF editions. Every entry is a clickable link.*
 
-- [Section 0 — Introduction: The Observatory](#h_1)
+- [Introduction](#h_1)
   - [0.1 The story and the promise](#h_2)
   - [0.2 How this tutorial works](#h_3)
   - [0.3 The toolkit](#h_4)
@@ -129,13 +129,13 @@ The DjangoFinSim Project · First edition · 2026
 
 <a id="h_1"></a>
 
-# Section 0 — Introduction: The Observatory
+# Introduction
 
 > **The brief.** Build a small but real stock-market observatory with Django. It will accept user input, talk to a finance API, store prices in PostgreSQL, authenticate and block users, draw charts, send email, show a head office on a map, and finally run behind HTTPS on a public server. Every section is a challenge. Every challenge ends with code you can run.
 
-![Figure 1 — The tutorial roadmap: ten sections, one growing application.](images/fig00_roadmap.png)
+![Figure 1 — The tutorial roadmap: an introduction and nine build sections.](images/fig00_roadmap.png)
 
-*Figure 1 — The tutorial roadmap: ten sections, one growing application.*
+*Figure 1 — The tutorial roadmap: an introduction and nine build sections.*
 
 <a id="h_2"></a>
 
