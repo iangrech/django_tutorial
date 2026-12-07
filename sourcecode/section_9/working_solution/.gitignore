@@ -1,8 +1,11 @@
-# Never commit certificates, private keys or a local mkcert CA.
-certs/
-*.pem
-*.key
-*.pfx
-*.p12
+__pycache__/
+*.py[cod]
+.venv/
+db.sqlite3
 .env
+.env.production
+staticfiles/*
+!staticfiles/.gitkeep
+deploy/certs/
 .DS_Store
+*.log

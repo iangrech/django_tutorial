@@ -1,35 +1,50 @@
-# DjangoFinSim - Section 8 skeleton (production deployment exercise)
+# DjangoFinSim - Section 8 skeleton (Google Maps exercise)
 
-A runnable starting point for making the DjangoFinSim app public. The app is the
-cumulative Section 7 project (with the map exercise still marked TODO); this
-section is about deployment, security settings, static files and health checks.
+This is a runnable scaffold. It already has the project structure, models,
+migrations, login, demo prices, API and templates - the Section 8 map work is
+left as clear TODOs.
 
-## Run the scaffold
+## Run it
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env
+cp .env.example .env                 # USE_SQLITE=1 by default
 python manage.py migrate
 python manage.py seed_demo_data --with-demo-user
 python manage.py runserver
 ```
 
-## Tasks
+Log in at <http://127.0.0.1:8000/login/> with `demo` / `demo-password-123`.
+(Change the scaffold password before using this outside a local demo.)
 
-1. Harden `config/settings.py` (DEBUG, secret key, hosts, cookies, HSTS,
-   proxy headers, WhiteNoise, logging).
-2. Implement `/healthz/` (currently a placeholder returning `"todo"`).
-3. Add the deployment assets listed in [`deploy/README.md`](deploy/README.md):
-   Dockerfile, compose file, Nginx, systemd, production env template and docs.
-4. Add smoke tests for healthz and production settings.
+## Your tasks
 
-## Routes
+1. **Seed headquarters data** in
+   `stocks/management/commands/seed_demo_data.py`: add `hq_name`, `hq_address`,
+   `latitude`, `longitude` for AAPL, MSFT, GOOGL, AMZN and TSLA. The fields and
+   migration already exist on `Ticker`.
+2. **Pass map data to the template** in `stocks/views.py`: expose
+   `settings.GOOGLE_MAPS_API_KEY` and (optionally) an OpenStreetMap bbox.
+3. **Build the map** in `stocks/templates/stocks/ticker_detail.html`:
+   - Google Maps JavaScript API branch when a key exists.
+   - Clearly labelled OpenStreetMap iframe fallback when it does not.
+   - Placeholder when a ticker has no coordinates.
+4. **Add tests** in `stocks/tests.py` (map container, both key branches, no
+   network calls in tests).
 
-`/`, `/stocks/`, `/stocks/<symbol>/`, `/login/`, `/api/tickers/`,
-`/api/prices/`, `/api/schema/`, `/api/docs/`, `/admin/`, plus the `/healthz/`
-placeholder.
+## Useful routes
+
+`/` dashboard, `/stocks/`, `/stocks/<symbol>/`, `/login/`, `/api/tickers/`,
+`/api/prices/`, `/api/schema/`, `/api/docs/`, `/admin/`.
+
+## Google Maps key
+
+Create a browser key in Google Cloud with the Maps JavaScript API enabled,
+then set `GOOGLE_MAPS_API_KEY` in `.env`. Restrict it by HTTP referrer and to
+the Maps JavaScript API; never commit it. Without a key the finished page
+should use the fallback.
 
 ## Checks
 

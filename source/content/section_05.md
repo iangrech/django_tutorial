@@ -1,264 +1,379 @@
-# Section 5 — Seeing the Shape: Charts with Matplotlib
+# Section 5 — Talk Local: Internationalization, Regions and Locale
 
-> **The brief.** On the stock page, draw a line chart of stored prices. Let the visitor choose the last day, week, month or year. The chart must be generated on the server, returned as an image, and work even when there is no data.
+> **The brief.** Make the stock dashboard feel local without forking it. Present the interface in English and Italian, let a signed-in user choose a region and time zone, show prices in the right currency and with the right number separators, format timestamps in the right zone, and make the JSON API answer in the caller's language. Store one canonical price; localise only at the edge.
 
-Numbers in a table are precise but hard to read. A chart is a compression algorithm for the eye: it turns hundreds of observations into a shape. The challenge is not "call a plotting library". It is choosing an honest range, handling missing data, keeping the endpoint fast enough, and making the image accessible.
+An application that only speaks English and only shows dollars is not wrong for an English-speaking US audience. It is simply smaller than it needs to be. Internationalization is the work of making the software *capable* of other languages and conventions; localization is the work of supplying a particular language and its conventions. This section builds both, with one important rule: **do not duplicate the business logic per language**. The price stays a price. The instant stays an instant. Only the representation changes.
 
-![Figure 10 — The chart page: range controls, a server-generated line, and recent values.](images/fig08_chart.png)
+![Figure 10 — One request passes through language selection, a translation catalogue, the user's regional preferences and a single formatting layer.](images/fig15_locale_pipeline.png)
 
-*Figure 10 — The chart page: range controls, a server-generated line, and recent values.*
+*Figure 10 — One request passes through language selection, a translation catalogue, the user's regional preferences and a single formatting layer.*
 
-## 5.1 Why generate the chart on the server?
+## 5.1 The challenge: three locale tasks
 
-There are two common approaches.
+The working solution is a small, standalone Django project. It reuses the stock-dashboard idea and adds a `LocalePreference` model. The three tasks are cumulative:
 
-**Client-side charts** (Chart.js, D3, Plotly) send the data as JSON and draw in the browser. They are interactive, can show tooltips on hover, and offload work to the visitor's machine. They also require JavaScript, expose the raw data to the page, and add a large dependency.
+1. **Translate the interface.** Provide English and Italian, language-prefixed URLs (`/en/...`, `/it/...`), a language switcher, translated template text, form labels and flash messages. The Italian catalogue must be a real `.po`/`.mo` pair, not a dictionary lookup hidden in a view.
+2. **Respect regions and time zones.** Let a signed-in user choose `US`, `EU` or `UK` and a time zone. Display the stored USD price in the regional currency, with locale-correct separators and symbol placement, and display the observation time in the user's zone.
+3. **Make the API locale-aware.** Return the same underlying data as JSON, but honour `Accept-Language`, accept `?lang=` and `?region=` overrides, and format the price and timestamp for that locale.
 
-**Server-side charts** (Matplotlib, Plotly static export) render a PNG or SVG on the server. They work without JavaScript, are easy to email or include in a report, and keep the rendering logic in Python. They are static images: no hover tooltips unless you add an image map or overlay.
+The reference project is in `sourcecode/section_5/working_solution`; the runnable scaffold is in `sourcecode/section_5/skeleton`.
 
-This section uses server-side Matplotlib because it fits the book's progression: the same price table that feeds the HTML page can feed an image endpoint, and the chart is immediately usable in an email (Section 6) or a PDF. In a dashboard with heavy interaction, a client-side library is often the better choice. The architecture question is more important than the library.
+## 5.2 Internationalization, localization and locale
 
-## 5.2 Matplotlib in a web process
+The vocabulary matters because Django uses these words in specific ways.
 
-Matplotlib is designed for scripts and notebooks, not web workers. Three rules keep it safe:
+- **Internationalization (i18n)** is designing the code so text can be translated and formats can change. Django's `gettext` integration, language-aware URLs, `LANGUAGES`, `LOCALE_PATHS` and locale-aware formatting are i18n tools.
+- **Localization (l10n)** is the concrete adaptation: the Italian translation, the euro symbol, the comma decimal separator, the `Europe/Rome` time zone.
+- **Locale** is a combination of language and regional conventions. `it` is a language; Italy is a region; `it-IT` would be a language-region locale. In this project, language and region are deliberately separate choices: a user may read Italian while preferring UK prices and London time.
+- **Time zone** is not a language. `Europe/Malta` and `Europe/Rome` share a clock offset but are different identifiers. Store IANA names such as `Europe/Malta`, never a raw `+01:00` offset; offsets change with daylight saving.
 
-1. **Use the `Agg` backend.** It renders to a buffer without needing a display. Set it before importing `pyplot`:
-   ```python
-   import matplotlib
-   matplotlib.use("Agg")
-   ```
-   The working solution imports `Figure` and `FigureCanvasAgg` directly and never imports `pyplot`, which avoids global state and is the cleanest choice in a server process.
+Django separates several concerns:
 
-2. **Set a writable config directory.** Matplotlib wants a font cache. In a container or a service with a read-only home directory, set `MPLCONFIGDIR` before importing Matplotlib:
-   ```python
-   os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "stock_tracker_matplotlib"))
-   ```
+| Concern | Django setting or tool | In this project |
+|---|---|---|
+| Available languages | `LANGUAGES` | English, Italian |
+| Current language | `LocaleMiddleware`, URL prefix, cookie | `/en/`, `/it/` |
+| Translation catalogue | `LOCALE_PATHS`, `.po`, `.mo` | `locale/it/LC_MESSAGES/` |
+| Time zone | `TIME_ZONE`, `timezone.activate()` | default UTC, user override |
+| Number/date formats | locale format modules, `formats` | `it` comma decimals |
+| Currency | application concern | region-to-currency mapping |
 
-3. **Never write per-request files to disk.** Render into a `BytesIO` and return the bytes. A file per request is a cleanup bug waiting to happen, and concurrent requests would collide on the same filename:
-   ```python
-   buffer = BytesIO()
-   canvas.print_png(buffer)
-   return buffer.getvalue()
-   ```
+Django does not have a built-in currency conversion service. That is application business logic, and this tutorial keeps it explicit, deterministic and labelled as illustrative.
 
-Matplotlib objects are not thread-safe in every respect. Each request creates its own `Figure` and `Canvas`; do not reuse a global figure across requests. If chart generation becomes CPU-heavy, move it to a queue and cache the result (see 5.6).
+## 5.3 Configure languages, catalogues and middleware
 
-Install it:
+Start with the settings:
+
+```python
+LANGUAGE_CODE = "en"
+LANGUAGES = [
+    ("en", _("English")),
+    ("it", _("Italian")),
+]
+LOCALE_PATHS = [BASE_DIR / "locale"]
+USE_I18N = True
+USE_TZ = True
+TIME_ZONE = "UTC"
+LANGUAGE_COOKIE_NAME = "djangofinsim_language"
+```
+
+Three details are easy to miss:
+
+- **`LANGUAGES` must list every language you support.** A URL prefix for a language not in this list is not recognised by the language switcher and falls back.
+- **`LOCALE_PATHS` points at the directory containing language folders**, not at a single `.po` file.
+- **`USE_TZ = True`** makes stored datetimes timezone-aware. A price observed at a moment in time must not become a different moment because a reader is in another country.
+
+Add `LocaleMiddleware` after sessions and before common middleware:
+
+```python
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    # ...
+]
+```
+
+`LocaleMiddleware` chooses the active language from the URL prefix, then the language cookie, then `Accept-Language`, then `LANGUAGE_CODE`. On `/it/stocks/AAPL/`, the prefix wins. On the API, which is outside the prefix, the `Accept-Language` header is the natural signal.
+
+### Prefix the human-facing pages
+
+The stock pages use `i18n_patterns`:
+
+```python
+from django.conf.urls.i18n import i18n_patterns
+
+urlpatterns = [
+    path("accounts/login/", auth_views.LoginView.as_view(...), name="login"),
+    path("i18n/", include("django.conf.urls.i18n")),
+    path("api/", include("api.urls")),
+    path("", RedirectView.as_view(url="/en/", permanent=False)),
+]
+
+urlpatterns += i18n_patterns(
+    path("", include("stocks.urls")),
+    prefix_default_language=True,
+)
+```
+
+This produces `/en/`, `/en/preferences/`, `/it/`, `/it/stocks/AAPL/`, and so on. The API and login stay outside the prefix because they are not localized pages: the API negotiates a language, and the login form can use the active cookie.
+
+`prefix_default_language=True` means even English has `/en/`. That makes URLs unambiguous and prevents an Italian cookie from changing what `/` means. The bare `/` redirects to `/en/`.
+
+## 5.4 Challenge 1: translate the interface
+
+Templates use Django's i18n tag library:
+
+```django
+{% load i18n %}
+<h1>{% translate "Latest prices" %}</h1>
+<p>
+  {% blocktranslate with region=region_label currency=currency tz=preference.time_zone %}
+  Region: {{ region }} · Currency: {{ currency }} · Time zone: {{ tz }}
+  {% endblocktranslate %}
+</p>
+```
+
+The rules:
+
+- **`{% translate %}`** marks a short string for extraction and translation.
+- **`{% blocktranslate %}`** is for sentences with variables. The variable names become placeholders such as `%(region)s` in the catalogue. Translators can reorder them without touching code.
+- **`{% get_current_language as LANGUAGE_CODE %}`** gives the active language code. Use it for `<html lang="...">`; the working template does.
+- **`{% get_available_languages as LANGUAGES %}`** gives the list for the switcher.
+
+Python strings use `gettext` or `gettext_lazy`:
+
+```python
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
+
+messages.success(request, _("Preferences saved."))
+
+class Region(models.TextChoices):
+    US = "US", _lazy("United States")
+```
+
+Use **lazy** translations for strings evaluated at import time, such as model choices, form labels and settings. Use **non-lazy** `gettext` in a request path, where the active language is already known.
+
+### Extract and compile the catalogue
 
 ```bash
-pip install "matplotlib>=3.8,<4"
+python manage.py makemessages -l it --no-wrap
+# edit locale/it/LC_MESSAGES/django.po
+python manage.py compilemessages
 ```
 
-On a minimal Linux server you may also need the `libfreetype` and font packages. The `python:3.12-slim` Docker image in Section 8 includes a note about this.
+`makemessages` scans Python and templates for translatable strings. `compilemessages` turns the human-editable `.po` file into the binary `.mo` file Django reads at runtime. The working solution commits both files so a reader does not need gettext installed just to run the project; contributors who change strings do.
 
-## 5.3 The chart service
+A `.po` entry looks like this:
 
-The service lives at `stocks/services/charts.py`. It has one public job: turn a symbol, a set of snapshots and a period into a PNG buffer. The view does not know about colours; the service does not know about HTTP.
+```po
+msgid "Latest prices"
+msgstr "Prezzi più recenti"
 
-```python
-PERIODS = {
-    "1d": {"label": "Last day", "days": 1, "date_format": "%H:%M"},
-    "1w": {"label": "Last week", "days": 7, "date_format": "%a %d %b"},
-    "1m": {"label": "Last month", "days": 30, "date_format": "%d %b"},
-    "1y": {"label": "Last year", "days": 365, "date_format": "%b %Y"},
-}
+msgid "Showing prices in %(currency)s for %(region)s."
+msgstr "Prezzi in %(currency)s per %(region)s."
 ```
 
-`normalise_period()` is a tiny allow-list:
+Do not translate variable names or placeholders. Do preserve punctuation that belongs to the sentence. Do not concatenate translated fragments to build a sentence; word order differs. Give the translator a complete sentence.
 
-```python
-def normalise_period(value):
-    return value if value in PERIODS else DEFAULT_PERIOD
+### The language switcher
+
+The switcher is a POST form:
+
+```django
+<form method="post" action="{% url 'set_language' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <select name="language" onchange="this.form.submit()">
+    {% for code, name in LANGUAGES %}
+      <option value="{{ code }}"{% if code == LANGUAGE_CODE %} selected{% endif %}>{{ name }}</option>
+    {% endfor %}
+  </select>
+</form>
 ```
 
-Never pass a user-supplied period directly into a date calculation or a template without validating it. An allow-list is simpler and safer than trying to parse arbitrary values.
+`set_language` is provided by `django.conf.urls.i18n`. It activates the chosen language, stores it in `LANGUAGE_COOKIE_NAME`, and redirects to `next` if that URL is safe. It is a POST because changing the language is a state change; a GET link could be followed by a crawler or prefetcher. The hidden `next` keeps the reader on the same page when possible.
 
-`period_start()` returns the inclusive start of the range:
+## 5.5 Regions, currencies and honest rates
+
+The database stores one canonical price in USD. A signed-in user has a `LocalePreference`:
 
 ```python
-def period_start(period, now=None):
-    reference = now or timezone.now()
-    return reference - timedelta(days=PERIODS[normalise_period(period)]["days"])
+class LocalePreference(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    region = models.CharField(max_length=2, choices=Region.choices, default=Region.EU)
+    time_zone = models.CharField(max_length=48, choices=TIMEZONE_CHOICES,
+                                 default="Europe/Malta")
 ```
 
-The view filters in the database, not in Python:
+The region maps to a currency:
 
 ```python
-snapshots = ticker.prices.filter(
-    observed_at__gte=period_start(period)
-).order_by("observed_at")
+REGION_CURRENCY = {"US": "USD", "EU": "EUR", "UK": "GBP"}
+RATES = {"USD": Decimal("1.00"), "EUR": Decimal("0.92"), "GBP": Decimal("0.79")}
 ```
 
-This matters. Loading every snapshot in the table and slicing in Python works in a tutorial with 30 rows and fails in production with 3 million. Let the database do the range filter; the index on `(ticker_id, observed_at)` is built for exactly this query.
+The rates are **illustrative**, not live market data. The working solution says so in code, in the README and in the interface. In a production system you would store a rate with its source and timestamp, refresh it from a provider, and handle stale rates. You would not silently use yesterday's number indefinitely.
 
-The renderer sorts the rows by time (even though the database query is already ordered, the service is reusable), converts `Decimal` to `float`, and draws:
+The formatting service does the important work:
 
 ```python
-times = [...]
-prices = [float(snapshot.price) for snapshot in snapshots]
+def display_price(price_usd, currency, language=None):
+    amount = (Decimal(price_usd) * RATES[currency]).quantize(Decimal("0.01"))
+    return format_money(amount, currency, language)
 
-figure = Figure(figsize=(9, 4.2), dpi=110, facecolor="#ffffff")
-canvas = FigureCanvasAgg(figure)
-ax = figure.add_subplot(111)
-ax.plot(times, prices, color="#2563eb", linewidth=2)
-ax.fill_between(times, prices, min(prices), color="#2563eb", alpha=0.08)
+def format_money(amount, currency, language=None):
+    with translation.override(language) if language else nullcontext():
+        text = formats.number_format(amount, decimal_pos=2,
+                                     use_l10n=True, force_grouping=True)
+        active = translation.get_language() or "en"
+    symbol = CURRENCY_SYMBOL[currency]
+    return f"{text} {symbol}" if active.startswith("it") else f"{symbol}{text}"
 ```
 
-The `min(prices)` baseline is a subtle choice. Filling down to zero would exaggerate changes for a stock that trades around $200; filling down to the minimum shows the shape of the range. Label the y-axis so the reader knows the scale. A chart that starts at a non-zero baseline can mislead, but a $200 stock chart starting at zero is a flat line. Financial charts conventionally use a zoomed y-axis; the title and labels must make that clear. There is no neutral choice; there is only an honest one.
+`number_format()` is the key: it uses the active locale's decimal separator and grouping separator. English produces `€1,234.56`; Italian produces `1.234,56 €`. Symbol placement is a display convention, not part of the number, so it is handled after formatting. The same underlying `Decimal` is used throughout; floats never touch money.
 
-Date formatting changes by period:
-
-```python
-ax.xaxis.set_major_locator(AutoDateLocator(minticks=3, maxticks=7))
-ax.xaxis.set_major_formatter(DateFormatter(PERIODS[period]["date_format"]))
-ax.yaxis.set_major_formatter(StrMethodFormatter("${x:,.2f}"))
-```
-
-`AutoDateLocator` chooses sensible tick positions; `DateFormatter` controls the label format. The y-axis uses a dollar format with thousands separators. These small details make a chart look professional and prevent misreading `232.1` as `2321`.
-
-The empty state is a rendered PNG, not a 404:
+The preference form writes the region and time zone and redirects to the chosen language prefix:
 
 ```python
-if not rows:
-    return _empty_chart(symbol, period)
-```
-
-The template could check `has_data` and show a text message instead, and it does. The PNG fallback matters because the `<img>` tag may be opened directly or embedded elsewhere. A broken image icon is a worse user experience than a clear "No price data yet" placeholder.
-
-## 5.4 The endpoint and the period controls
-
-The page is `/stocks/<symbol>/?period=1m`. The image is `/stocks/<symbol>/chart.png?period=1m`. Keeping them separate means the browser can cache the image independently (or not, as we choose) and the page can re-render its text without regenerating the chart.
-
-```python
-@login_required
-def chart_png(request, symbol):
-    ticker = get_object_or_404(Ticker, symbol__iexact=symbol)
-    period = normalise_period(request.GET.get("period"))
-    snapshots = ticker.prices.filter(
-        observed_at__gte=period_start(period)
-    ).order_by("observed_at")
-
-    buffer = render_price_chart(ticker.symbol, snapshots, period=period)
-    response = HttpResponse(buffer.getvalue(), content_type="image/png")
-    response["Cache-Control"] = "no-store, max-age=0"
+if form.is_valid():
+    form.save()
+    language = form.cleaned_data["language"]
+    translation.activate(language)
+    response = redirect(f"/{language}/")
+    response.set_cookie(settings.LANGUAGE_COOKIE_NAME, language)
     return response
 ```
 
-`content_type="image/png"` is required. Without it, the browser may try to download the bytes or display them as text. `Cache-Control: no-store` is deliberately conservative while learning: fresh data should appear immediately. In production, a short cache (`max-age=60`) with a cache-busting period key is often better. Decide based on how often prices change and how expensive rendering is.
+A user can read Italian and choose UK prices. Language and region are independent on purpose.
 
-The page passes a list of choices to the template:
+![Figure 11 — One stored USD price becomes three honest regional representations.](images/fig16_region_matrix.png)
+
+*Figure 11 — One stored USD price becomes three honest regional representations.*
+
+## 5.6 Time zones and locale-aware dates
+
+Every timestamp is stored with a time zone (effectively UTC in PostgreSQL and SQLite with `USE_TZ=True`). The display layer converts it:
 
 ```python
-context = {
-    "period": period,
-    "period_label": PERIODS[period]["label"],
-    "period_choices": period_choices(period),
-    "snapshots": snapshots,
-    "has_data": bool(snapshots),
-    "latest": snapshots[0] if snapshots else None,
+from zoneinfo import ZoneInfo
+from django.utils import timezone, formats, translation
+
+def format_observed_at(value, zone_name, language=None):
+    local = timezone.localtime(value, ZoneInfo(zone_name))
+    with translation.override(language) if language else nullcontext():
+        return formats.date_format(local, "SHORT_DATETIME_FORMAT")
+```
+
+Two separate concepts are happening:
+
+- **The instant** is fixed. The same observation is 16:00 UTC, 17:00 in Malta and 11:00 in New York on that date.
+- **The format** is local. `SHORT_DATETIME_FORMAT` resolves to the date and time pattern of the active language, so Italian and English readers see familiar ordering and separators.
+
+For a signed-in user, a small middleware activates the preferred time zone for the request:
+
+```python
+class UserTimeZoneMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.user.is_authenticated:
+            timezone.activate(preference_for(request.user).time_zone)
+        try:
+            return self.get_response(request)
+        finally:
+            timezone.deactivate()
+```
+
+The `finally` matters: worker threads are reused across requests, and a leftover timezone would leak into the next user's page. The API formats each timestamp explicitly instead of relying on request state, so it is correct for anonymous callers too.
+
+> **A word on dates.** Do not store localized strings. Store an instant and a timezone identifier, format at the edge, and pass ISO-8601 in APIs when a machine will consume it. Human-facing strings and machine-facing timestamps are different contracts.
+
+## 5.7 Challenge 3: a locale-aware API
+
+The API endpoint lives outside the language prefix:
+
+```text
+GET /api/prices/AAPL/?lang=it&region=EU
+```
+
+It uses the same formatting service as the HTML page:
+
+```python
+language = request.query_params.get("lang") or request.LANGUAGE_CODE or "en"
+language = language.split("-")[0].lower()
+region = request.query_params.get("region") or preference.region
+
+with translation.override(language):
+    return Response({
+        "symbol": ticker.symbol,
+        "price": display_price(snapshot.price_usd, currency_for(region), language),
+        "currency": currency_for(region),
+        "observed_at": format_observed_at(snapshot.observed_at, zone_name, language),
+        "language": language,
+        "region": region,
+    })
+```
+
+The response for `lang=it&region=EU` contains values such as:
+
+```json
+{
+  "symbol": "AAPL",
+  "price": "92,00 €",
+  "price_usd": "100.0000",
+  "currency": "EUR",
+  "observed_at": "07/12/2026 17:00",
+  "language": "it",
+  "region": "EU",
+  "time_zone": "Europe/Malta"
 }
 ```
 
-The template renders links:
+Two contracts are visible: `price` is for humans, `price_usd` is a canonical machine value. In a larger API you would also return an ISO-8601 timestamp field such as `observed_at_iso`, and document that localised fields are for display only. The Swagger page at `/api/docs/` is generated by `drf-spectacular`; it documents the query parameters and response shape.
 
-```django
-{% for choice in period_choices %}
-  <a class="period-button{% if choice.selected %} is-active{% endif %}"
-     href="?period={{ choice.key }}"
-     {% if choice.selected %}aria-current="page"{% endif %}>
-    {{ choice.label }}
-  </a>
-{% endfor %}
+The API demonstrates the difference between the two language signals:
 
-{% if has_data %}
-  <img class="price-chart"
-       src="{% url 'chart_png' ticker.symbol %}?period={{ period }}"
-       alt="Line chart of {{ ticker.symbol }} prices for {{ period_label|lower }}"
-       width="990" height="462">
-{% endif %}
-```
+- `?lang=it` is explicit and wins.
+- Without `?lang`, `Accept-Language: it` is used by `LocaleMiddleware`.
+- Without either, the fallback is English.
 
-The `alt` text is not optional. A chart is an image; a screen-reader user needs a description. The `width` and `height` attributes reserve layout space and prevent the page from jumping when the image loads. The `aria-current="page"` attribute tells assistive technology which range is active. This is the kind of small detail that separates a demo from a usable product.
+`LocaleMiddleware` is doing the header negotiation; the endpoint only has to read `request.LANGUAGE_CODE`.
 
-The links use a relative query string (`?period=1w`), so they preserve the current path automatically. If you add more query parameters later, build the URL with `request.GET.urlencode()` or a small helper rather than concatenating strings.
-
-## 5.5 The data table below the chart
-
-The reference page keeps the table. A chart is a summary; the table is the evidence. Each row shows the observation time, price and source. The source column matters: if a row says `demo`, the visitor knows the point was generated locally.
-
-The table also gives the page a no-JavaScript, copyable, screen-readable representation of the same data. This is good practice for accessibility and for testing: a test can assert the row text without decoding a PNG.
-
-## 5.6 Performance, caching and honesty
-
-A chart request does real work: query, sort, layout, rasterise. At low traffic it is invisible. At high traffic it can become the most expensive endpoint on the site. Options, in increasing order of complexity:
-
-1. **Cache the PNG for a short period.** Use a cache key of `symbol + period + latest_observation_id`. A new snapshot invalidates the key naturally.
-2. **Cache the underlying queryset** or a downsampled series. Do not cache user-specific data without a user key.
-3. **Precompute daily summaries** in a table or materialised view. A one-year chart rarely needs every minute.
-4. **Move generation off the request path** for large ranges and email reports: generate once, store the PNG, serve it.
-5. **Use SVG** if you need crisp scaling and smaller files for line charts. Matplotlib can write SVG to a buffer; the trade-off is larger DOM and potential font issues.
-
-Django's cache framework makes option 1 straightforward:
-
-```python
-from django.core.cache import cache
-
-key = f"chart:{ticker.symbol}:{period}:{latest_id}"
-png = cache.get(key)
-if png is None:
-    png = render_price_chart(...).getvalue()
-    cache.set(key, png, timeout=120)
-```
-
-Measure before optimising. A chart of 30 points is fast; a chart of 500,000 points is a different problem. Downsample with a documented method (for example, keep the first and last point of each bucket plus the min and max) so the shape is not lost.
-
-Two sources of dishonesty to avoid:
-
-- **Missing data.** A line drawn between two points a month apart implies observations in between that may not exist. If there are gaps, show markers or break the line. Matplotlib will happily connect across a gap; you must decide whether that is truthful.
-- **Axis truncation.** A zoomed y-axis makes small moves look dramatic. Label the axis and consider a note such as "y-axis starts at the range minimum". For a tutorial, this is a design decision; for a financial product, it is a disclosure issue.
-
-## 5.7 Tests and checkpoint
+## 5.8 Tests and checkpoint
 
 Run:
 
 ```bash
 cd sourcecode/section_5/working_solution
-USE_SQLITE=1 python manage.py check
-USE_SQLITE=1 python manage.py test
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo_data --with-demo-user
+python manage.py test
 ```
 
-The tests cover:
+The suite covers:
 
-- login required on the stock pages;
-- the list page and latest price;
-- the detail page containing all four period controls, the chart image URL and the data table;
-- invalid period fallback to one month;
-- the no-data state;
-- the chart endpoint returning a real PNG (`\x89PNG` header) for data, no data and all four periods;
-- a 404 for an unknown ticker;
-- the API and Swagger page still working.
+- English and Italian dashboard rendering;
+- the language switcher setting the language cookie;
+- the preference form saving region, time zone and language;
+- dollar/euro/pound symbol placement and locale separators;
+- grouping and decimal separators (`€1,234.56` versus `1.234,56 €`);
+- time-zone conversion for the same instant;
+- translation activation with `override()`;
+- API `Accept-Language`, explicit `?lang`, explicit `?region`, invalid regions and unknown tickers;
+- seed data and demo-user idempotency.
 
 Manual checks:
 
-1. Open `/stocks/AAPL/` and confirm the line matches the table.
-2. Switch to "Last week" and "Last year"; confirm the URL, the active button and the image all change.
-3. Edit the URL to `?period=banana`; confirm it falls back to last month instead of raising an error.
-4. Open `/stocks/AAPL/chart.png?period=1m` directly; confirm the browser displays the image.
-5. Create a ticker with no snapshots and open its page; confirm the empty state and placeholder image.
-6. Resize the browser to a narrow width; confirm the image scales and the table remains readable.
+1. Visit `/en/` and `/it/`; confirm the navigation, labels and flash messages translate.
+2. Change the language selector; confirm the cookie and the URL prefix.
+3. Open Preferences, choose EU / Europe/Malta / Italian; confirm the redirect to `/it/` and euro formatting.
+4. Change to US / New York / English; confirm dollar formatting and a different observation time.
+5. Call `/api/prices/AAPL/?lang=it&region=EU`; confirm `price` uses a comma and `€`.
+6. Call the same endpoint with header `Accept-Language: it` and no `lang`; confirm Italian.
+7. Open `/api/docs/` and inspect the query parameters.
+8. Break a `.po` placeholder deliberately; confirm `compilemessages` reports it. Restore it.
 
-> **If you get stuck.** Compare `stocks/services/charts.py`, `stocks/views.py`, the two stock templates and the chart tests with the working solution. The skeleton wires the image URL but leaves the service and period filtering as TODOs.
+> **If you get stuck.** Compare `config/settings.py`, `config/urls.py`, `stocks/models.py`, `stocks/middleware.py`, `stocks/services/formatting.py`, `stocks/views.py`, `api/views.py`, the templates and `locale/it/LC_MESSAGES/django.po` with the working solution. The skeleton has the routes, models and page shells but leaves the catalogue, preference flow and formatting functions as TODOs.
 
-## 5.8 Troubleshooting and extensions
+## 5.9 Troubleshooting and extensions
 
-**`ImportError: Cannot load backend 'TkAgg'`** — Matplotlib is trying to use a GUI backend. Set `Agg` before importing pyplot, or import `Figure`/`FigureCanvasAgg` directly as the working solution does.
+**Every string stays English** — the `.mo` file is missing, stale, or the language is not in `LANGUAGES`. Run `compilemessages`, confirm `LOCALE_PATHS`, and visit `/it/` explicitly.
 
-**The chart is empty for "Last day"** — the seed data is daily at 16:00 UTC, and "last day" may not contain a point depending on the current time. Seed more frequent demo data or use a wider range.
+**The language switcher returns 405** — it is a GET link. Use a POST form with `{% csrf_token %}` and a `next` field.
 
-**The image is a broken icon** — check the endpoint's content type, the URL in the template, and whether an exception was rendered as HTML with status 500. Open the image URL directly.
+**The URL prefix is ignored** — `i18n_patterns` is missing, `LocaleMiddleware` is in the wrong position, or a custom URLconf bypasses the prefix.
 
-**The chart colours are wrong in dark mode** — the PNG has a white background by design. If the site supports dark mode, generate a dark variant or place the image on a white card.
+**Prices look American in Italian** — the code is using `floatformat` or a Python f-string rather than `formats.number_format()`; `floatformat` does not apply territorial separators. Keep formatting in one service and test both locales.
 
-**Memory grows over time** — close figures explicitly (`plt.close(figure)`) if you use pyplot, and avoid retaining buffers. The working solution creates a new `Figure` per request and lets it be collected; large-scale use should still be load-tested.
+**A timestamp is one hour off** — a fixed offset or the server timezone was used instead of the IANA zone. Store UTC, convert with `zoneinfo`/`timezone.localtime()`, and test a daylight-saving boundary.
 
-**Extend it.** Add a volume chart below the price chart. Add a moving average line. Add a date-range picker and validate it. Add a "download CSV" link for the visible range. Cache the PNG with a latest-snapshot key. Add a chart to the email in Section 6 as an inline image. Replace Matplotlib with an interactive client chart and compare the trade-offs in a short design note.
+**`gettext` at import time shows English** — a non-lazy translation was evaluated before the request language was active. Use `gettext_lazy` for module-level strings.
+
+**The API ignores `Accept-Language`** — `LocaleMiddleware` is missing, the header is absent, or the endpoint overrides the language unconditionally. Keep an explicit precedence order and document it.
+
+**Extend it.** Add a third language and its catalogue. Add a language cookie banner. Localise the admin (Django ships many translations). Add a currency provider with caching and stale-rate warnings. Add `observed_at_iso` to the API and a versioned contract. Add locale-aware sorting with `django.contrib.postgres` collations. Add right-to-left layout for a language such as Arabic and test the whole page, not just one label. Add screenshot tests for the `/en/` and `/it/` pages. Add a translation coverage check to CI.

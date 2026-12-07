@@ -1,19 +1,10 @@
-"""Section 6 scaffold views.
+"""HTML views and the PNG chart endpoint for stock pages."""
 
-The stock dashboard, login/registration, chart page, and route structure are
-already wired. Chart rendering, alert persistence/actions, and email sending
-are TODO challenges. Search for ``TODO`` in this file and the services.
-"""
-
-from django.contrib import messages
-from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.shortcuts import get_object_or_404, render
 
-from .forms import PriceAlertForm, RegisterForm
-from .models import PriceAlert, Ticker
+from .models import Ticker
 from .services.charts import (
     PERIODS,
     normalise_period,
@@ -37,12 +28,7 @@ def stock_list(request):
                 "snapshot_count": ticker.prices.count(),
             }
         )
-    context = {
-        "stock_rows": rows,
-        "user_has_email": bool(request.user.email),
-        "active_alert_count": request.user.price_alerts.filter(active=True).count(),
-    }
-    return render(request, "stocks/stock_list.html", context)
+    return render(request, "stocks/stock_list.html", {"stock_rows": rows})
 
 
 @login_required
@@ -70,7 +56,7 @@ def stock_detail(request, symbol):
 
 @login_required
 def chart_png(request, symbol):
-    """PNG chart endpoint (chart service is a TODO challenge)."""
+    """Render the selected price range as a server-generated PNG."""
 
     ticker = get_object_or_404(Ticker, symbol__iexact=symbol)
     period = normalise_period(request.GET.get("period"))
@@ -81,6 +67,7 @@ def chart_png(request, symbol):
     try:
         buffer = render_price_chart(ticker.symbol, snapshots, period=period)
     except NotImplementedError as exc:
+        # TODO: remove this fallback once the chart challenge is implemented.
         return HttpResponse(
             f"Chart endpoint scaffold\n\n{exc}\n",
             status=501,
@@ -90,87 +77,3 @@ def chart_png(request, symbol):
     response = HttpResponse(buffer.getvalue(), content_type="image/png")
     response["Cache-Control"] = "no-store, max-age=0"
     return response
-
-
-@login_required
-@require_POST
-def email_prices(request):
-    """TODO: email the latest prices to ``request.user.email``.
-
-    Suggested flow:
-    1. ensure the user has an email address;
-    2. call ``stocks.services.mailer.send_stock_prices_email(request.user)``;
-    3. add a success message or a friendly error message;
-    4. redirect back to the stock dashboard.
-
-    Keep the POST-only and login-required decorators: this action changes
-    state and sends mail.
-    """
-
-    messages.info(
-        request,
-        "TODO: the email-prices service is not implemented yet. "
-        "See stocks/services/mailer.py.",
-    )
-    return redirect("stock_list")
-
-
-@login_required
-def alert_list(request):
-    """List alerts; TODO: persist a newly submitted alert."""
-
-    if request.method == "POST":
-        form = PriceAlertForm(request.POST)
-        if form.is_valid():
-            # TODO: form.save(commit=False) -> set user=request.user -> save()
-            # then redirect to the alert list with a success message.
-            messages.info(
-                request,
-                "TODO: saving price alerts is not implemented yet.",
-            )
-            return redirect("alert_list")
-        messages.error(request, "Please correct the errors below.")
-    else:
-        form = PriceAlertForm()
-
-    alerts = request.user.price_alerts.select_related("ticker")
-    return render(
-        request,
-        "stocks/alerts.html",
-        {"alerts": alerts, "form": form, "has_email": bool(request.user.email)},
-    )
-
-
-@login_required
-@require_POST
-def alert_delete(request, pk):
-    """Delete an alert. TODO: call ``alert.delete()`` after the owner check."""
-
-    alert = get_object_or_404(PriceAlert, pk=pk, user=request.user)
-    # TODO: delete the alert and add a success message.
-    messages.info(
-        request,
-        f"TODO: deleting the {alert.ticker.symbol} alert is not implemented yet.",
-    )
-    return redirect("alert_list")
-
-
-def register(request):
-    """Public registration; email is required for alert delivery."""
-
-    if request.user.is_authenticated:
-        return redirect("stock_list")
-
-    if request.method == "POST":
-        form = RegisterForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            login(request, user)
-            messages.success(
-                request, "Your account is ready. Create your first price alert!"
-            )
-            return redirect("stock_list")
-    else:
-        form = RegisterForm()
-
-    return render(request, "stocks/register.html", {"form": form})

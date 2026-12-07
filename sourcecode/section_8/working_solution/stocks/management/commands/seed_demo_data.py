@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from stocks.models import PriceSnapshot, Ticker
 
-# Headquarters addresses and coordinates used by the Section 7 map. Apple Park
+# Headquarters addresses and coordinates used by the Section 8 map. Apple Park
 # is in Cupertino, Microsoft in Redmond, Google in Mountain View, Amazon in
 # Seattle and Tesla at Giga Texas near Austin.
 TICKERS = [

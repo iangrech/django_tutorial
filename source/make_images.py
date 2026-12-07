@@ -67,39 +67,35 @@ def footnote(ax, w, text):
 
 # ---------------------------------------------------------------- roadmap
 def fig_roadmap():
-    fig, ax = canvas(16, 9, "The flight plan", "An introduction and nine build sections. One observatory, built one request at a time.")
+    fig, ax = canvas(16, 10, "The flight plan", "An introduction and ten build sections. One stock-market observatory, built one request at a time.")
     cards = [
         ("0", "Introduction", "Set up tools\nand the story", ICE, BLUE),
         ("1", "Django basics", "Multi-page forms,\nno cache", SKY, BLUE),
         ("2", "APIs + Swagger", "JSON, DRF,\nfinance quotes", "#E5F2EF", GREEN),
         ("3", "Postgres", "Schema, ORM,\nhistory", "#FBF1DE", GOLD),
         ("4", "Security", "Login, register,\nblock users", "#FBE7E1", CORAL),
-        ("5", "Charts", "Matplotlib\nprice history", "#E9E4F4", "#6D5AA8"),
-        ("6", "Email", "Alerts and\nprice emails", "#E5F2EF", GREEN),
-        ("7", "Maps", "Google Maps\nhead office pin", "#FBF1DE", GOLD),
-        ("8", "Deployment", "Nginx, TLS,\npublic server", "#FBE7E1", CORAL),
-        ("9", "Certificates", "Let's Encrypt\nlab", "#E9E4F4", "#6D5AA8"),
+        ("5", "Locale", "i18n, regions,\ncurrencies", "#E8F1F8", BLUE),
+        ("6", "Charts", "Matplotlib\nprice history", "#E9E4F4", "#6D5AA8"),
+        ("7", "Email", "Alerts and\nprice emails", "#E5F2EF", GREEN),
+        ("8", "Maps", "Google Maps\nhead office pin", "#FBF1DE", GOLD),
+        ("9", "Deployment", "Nginx, TLS,\npublic server", "#FBE7E1", CORAL),
+        ("10", "Certificates", "Let's Encrypt\nlab", "#E9E4F4", "#6D5AA8"),
     ]
-    x0, y0, bw, bh, gx, gy = 0.7, 4.55, 2.75, 2.65, 0.32, 0.5
+    x0, y0, bw, bh, gx, gy = 0.7, 6.55, 3.55, 2.05, 0.25, 0.30
     for i, (num, name, desc, fc, ec) in enumerate(cards):
-        row, col = divmod(i, 5)
+        row, col = divmod(i, 4)
         x = x0 + col*(bw+gx); y = y0 - row*(bh+gy)
         if num == "0":
-            # The introduction is not labelled with a section number.
             box(ax, x, y, bw, bh, "Introduction", "", fc=fc, ec=ec, fs=11.5, bfs=10)
             ax.text(x+bw/2, y+bh*0.36, desc, ha="center", va="center", fontsize=9.2, color="#43505E")
         else:
-            box(ax, x, y, bw, bh, f"Section {num}", name, fc=fc, ec=ec, fs=10.5, bfs=10.5)
+            box(ax, x, y, bw, bh, f"Section {num}", name, fc=fc, ec=ec, fs=10.5, bfs=10.2)
             ax.text(x+bw/2, y+bh*0.33, desc, ha="center", va="center", fontsize=9.2, color="#43505E")
-            ax.add_patch(Circle((x+0.38, y+bh-0.34), 0.23, facecolor=ec, edgecolor="none", zorder=4))
-            ax.text(x+0.38, y+bh-0.34, num, ha="center", va="center", fontsize=11, color=WHITE, weight="bold", zorder=5)
-        if col < 4:
+            ax.add_patch(Circle((x+0.36, y+bh-0.34), 0.23, facecolor=ec, edgecolor="none", zorder=4))
+            ax.text(x+0.36, y+bh-0.34, num, ha="center", va="center", fontsize=9.8, color=WHITE, weight="bold", zorder=5)
+        if col < 3 and i < len(cards)-1:
             arrow(ax, x+bw+0.02, y+bh/2, x+bw+gx-0.02, y+bh/2, color=ec, lw=1.6)
-    # visual cue that the path continues on the second row
-    ax.annotate("", xy=(0.45, 1.55), xytext=(0.45, 4.9),
-                arrowprops=dict(arrowstyle="-|>", color="#9BB3C7", lw=1.2, linestyle=(0, (4, 4))))
-    ax.text(0.16, 3.2, "continued", rotation=90, fontsize=8, color=GREY, ha="center", va="center")
-    ax.text(0.55, 1.2, "Each section ends with a challenge; each challenge ends with working code you can run.",
+    ax.text(0.7, 1.2, "Each section ends with a challenge; each challenge ends with working code you can run.",
             fontsize=10, color=GREY, va="center")
     footnote(ax, 16, "Roadmap")
     fig.savefig(OUT/"fig00_roadmap.png", bbox_inches="tight", pad_inches=0.12)
@@ -253,7 +249,7 @@ def fig_erd():
     ax.text(6.6, 4.65, "one ticker has many snapshots", fontsize=8.8, color=GREY)
     ax.text(0.85, 1.3, "Unique together: (ticker_id, observed_at)  →  fetching the same minute twice updates instead of duplicating.", fontsize=9.2, color=GREY)
     # future alert table faded
-    box(ax, 8.4, 0.45, 5.5, 0.65, "", "Later: PriceAlert(user, ticker, threshold, direction) — Section 6", fc="#F6F8FA", ec="#D6DEE7", bfs=8.2)
+    box(ax, 8.4, 0.45, 5.5, 0.65, "", "Later: PriceAlert(user, ticker, threshold, direction) — Section 7", fc="#F6F8FA", ec="#D6DEE7", bfs=8.2)
     footnote(ax, 14.5, "Entity relationship")
     fig.savefig(OUT/"fig05_schema.png", bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
@@ -362,13 +358,13 @@ def fig_chart():
         axbg.text(13.55,y,f"{p:.2f}",fontsize=8.8,color=NAVY,ha="right")
         axbg.plot([10.75,13.55],[y-0.14,y-0.14],color="#EEF3F7",lw=0.8)
     axbg.text(0.95,0.9,"Generated on the server with Matplotlib → PNG. Range controls re-query the same price table.",fontsize=8.8,color=GREY)
-    axbg.text(0.6,0.28,"Figure 8 — The chart page you will build",fontsize=8,color="#7B8794")
+    axbg.text(0.6,0.28,"Figure 12 — The chart page you will build",fontsize=8,color="#7B8794")
     fig.savefig(OUT/"fig08_chart.png",bbox_inches="tight",pad_inches=0.1)
     plt.close(fig)
 
 # ---------------------------------------------------------------- email
 def fig_email():
-    fig, ax = canvas(15, 8, "Section 6: a price crosses a line — the inbox hears about it", "Alerts are rules. A scheduled command evaluates the rules, applies a cooldown, then hands a message to email.")
+    fig, ax = canvas(15, 8, "Section 7: a price crosses a line — the inbox hears about it", "Alerts are rules. A scheduled command evaluates the rules, applies a cooldown, then hands a message to email.")
     box(ax, 0.7, 4.6, 2.9, 2.0, "PriceAlert", "user\nthreshold\ndirection\ncooldown", fc="#FBF1DE", ec=GOLD, fs=11.5, bfs=9.2)
     box(ax, 4.4, 4.6, 2.7, 2.0, "check_alerts", "cron / scheduler\nmanagement command", fc="#E5F2EF", ec=GREEN, fs=11.5, bfs=8.9)
     box(ax, 7.8, 4.6, 2.7, 2.0, "quote service", "fetch current price\nor labelled fallback", fc="#FBE7E1", ec=CORAL, fs=11.5, bfs=8.9)
@@ -416,13 +412,13 @@ def fig_map():
     ax.add_patch(FancyBboxPatch((9.95,2.75),3.2,0.8,boxstyle="round,pad=0.02,rounding_size=0.12",fc="#E5F2EF",ec="none",zorder=10))
     ax.text(11.55,3.15,"Head office pin",fontsize=9,color=GREEN,weight="bold",ha="center",zorder=11)
     ax.text(0.85,1.0,"Google Maps JavaScript API (key-restricted) with an OpenStreetMap fallback when no key is configured.",fontsize=8.5,color="#4A5A4A")
-    ax.text(0.55,0.2,"Figure 10 — Head-office map on the stock page",fontsize=8,color="#7B8794")
+    ax.text(0.55,0.2,"Figure 14 — Head-office map on the stock page",fontsize=8,color="#7B8794")
     fig.savefig(OUT/"fig10_map.png",bbox_inches="tight",pad_inches=0.1)
     plt.close(fig)
 
 # ---------------------------------------------------------------- deployment
 def fig_deploy():
-    fig, ax = canvas(15, 8.6, "Section 8: the public route to your Django app", "Only Nginx faces the internet. Gunicorn runs Django. Postgres is private. TLS wraps the visitor's connection.")
+    fig, ax = canvas(15, 8.6, "Section 9: the public route to your Django app", "Only Nginx faces the internet. Gunicorn runs Django. Postgres is private. TLS wraps the visitor's connection.")
     # internet
     box(ax, 0.6, 5.5, 2.4, 1.4, "Visitor", "HTTPS :443", fc=SKY, ec=BLUE, fs=12, bfs=9.3)
     box(ax, 3.6, 5.5, 2.5, 1.4, "DNS + TLS", "A/AAAA record\ncertificate", fc="#E9E4F4", ec="#6D5AA8", fs=12, bfs=9.0)
@@ -446,7 +442,7 @@ def fig_deploy():
 
 # ---------------------------------------------------------------- TLS chain
 def fig_tls():
-    fig, ax = canvas(15, 8.3, "Section 9: why the padlock is trusted", "A browser trusts a root. The server sends a leaf plus intermediates. An ACME client does the paperwork.")
+    fig, ax = canvas(15, 8.3, "Section 10: why the padlock is trusted", "A browser trusts a root. The server sends a leaf plus intermediates. An ACME client does the paperwork.")
     box(ax, 0.8, 5.2, 3.2, 1.55, "Root CA", "trust store\n(OS / browser)", fc="#E9E4F4", ec="#6D5AA8", fs=12.5, bfs=9.2)
     box(ax, 5.0, 5.2, 3.7, 1.55, "Intermediate CA", "signed by the root", fc="#E5F2EF", ec=GREEN, fs=12.5, bfs=9.2)
     box(ax, 9.6, 5.2, 4.0, 1.55, "Leaf certificate", "your domain\nfullchain.pem", fc="#FBF1DE", ec=GOLD, fs=12.5, bfs=9.2)
@@ -510,13 +506,63 @@ def fig_ui():
     ax.text(9.95,3.3,"One Apple Park Way\nCupertino, CA 95014",fontsize=9,color=GREY)
     ax.plot([11.95],[2.25],marker="o",markersize=18,color=CORAL)
     ax.text(12.3,2.25,"map preview",fontsize=8.5,color=GREY,va="center")
-    ax.text(0.6,0.22,"Figure 14 — What the finished dashboard will feel like",fontsize=8,color="#7B8794")
+    ax.text(0.6,0.22,"DjangoFinSim — the finished dashboard",fontsize=8,color="#7B8794")
     fig.savefig(OUT/"fig14_dashboard.png",bbox_inches="tight",pad_inches=0.1)
+    plt.close(fig)
+
+# ---------------------------------------------------------------- locale pipeline
+def fig_locale_pipeline():
+    fig, ax = canvas(15, 9.0, "Section 5: the locale request pipeline",
+                     "The URL chooses a language, the user profile chooses a region and time zone, and one formatting layer speaks both.")
+    box(ax, 0.7, 5.6, 2.9, 1.5, "Request", "/it/stocks/AAPL/\nAccept-Language: it", fc=SKY, ec=BLUE, fs=11.5, bfs=8.8)
+    box(ax, 4.15, 5.6, 3.3, 1.5, "LocaleMiddleware", "URL prefix → active language\ncookie / header fallback", fc="#E5F2EF", ec=GREEN, fs=11.5, bfs=8.6)
+    box(ax, 8.0, 5.6, 3.1, 1.5, "Translation catalogue", "gettext / ngettext\nItalian .po → .mo", fc="#FBF1DE", ec=GOLD, fs=11.5, bfs=8.6)
+    box(ax, 11.65, 5.6, 2.7, 1.5, "Translated UI", "navigation, labels,\nvalidation messages", fc="#E9E4F4", ec="#6D5AA8", fs=11.5, bfs=8.6)
+    for x in [3.62, 7.48, 11.13]:
+        arrow(ax, x, 6.35, x+0.48, 6.35, color=BLUE)
+    box(ax, 0.7, 2.75, 3.6, 1.45, "User locale profile", "region: EU\ntime zone: Europe/Malta", fc="#FBE7E1", ec=CORAL, fs=11.5, bfs=8.8)
+    box(ax, 4.8, 2.75, 3.5, 1.45, "Region → currency", "US → USD / EU → EUR\nUK → GBP", fc="#FBF1DE", ec=GOLD, fs=11.5, bfs=8.8)
+    box(ax, 8.75, 2.75, 3.1, 1.45, "Formatting layer", "number_format()\ndate_format() + ZoneInfo", fc="#E5F2EF", ec=GREEN, fs=11.5, bfs=8.6)
+    box(ax, 12.2, 2.75, 2.15, 1.45, "Response", "HTML or JSON\n1.234,56 €", fc=SKY, ec=BLUE, fs=11.5, bfs=8.8)
+    arrow(ax, 4.32, 3.47, 4.76, 3.47, color=CORAL)
+    arrow(ax, 8.32, 3.47, 8.72, 3.47, color=CORAL)
+    arrow(ax, 11.87, 3.47, 12.17, 3.47, color=CORAL)
+    arrow(ax, 11.1, 5.55, 10.2, 4.24, color=GREY, ls="--")
+    ax.text(7.4, 1.75, "One stored USD price  →  one locale-aware representation  →  no duplicated business logic.",
+            ha="center", fontsize=9.5, color=GREY)
+    footnote(ax, 15, "Locale pipeline")
+    fig.savefig(OUT/"fig15_locale_pipeline.png", bbox_inches="tight", pad_inches=0.12)
+    plt.close(fig)
+
+# ---------------------------------------------------------------- region matrix
+def fig_region_matrix():
+    fig, ax = canvas(14.5, 8.4, "One price, three regional presentations",
+                     "The stored price is USD. Region selects currency; language selects separators, symbol placement and translated labels.")
+    box(ax, 0.7, 3.25, 2.8, 1.8, "Stored fact", "100.00 USD\n7 Dec 2026 16:00 UTC", fc="#F3F7FA", ec=BLUE, fs=11.5, bfs=8.8)
+    cards = [
+        (5.35, "United States", "USD $", "$100.00", "12/07/2026 11:00 AM", SKY, BLUE),
+        (3.35, "European Union", "EUR €", "92,00 €", "07/12/2026 17:00", "#E5F2EF", GREEN),
+        (1.35, "United Kingdom", "GBP £", "£79.00", "07/12/2026 16:00", "#FBF1DE", GOLD),
+    ]
+    for y, title, cur, amount, date, fc, ec in cards:
+        box(ax, 4.6, y, 4.2, 1.45, "", "", fc=fc, ec=ec)
+        ax.text(4.85, y+0.72, title, fontsize=11.5, weight="bold", color=NAVY, va="center")
+        ax.text(7.3, y+0.78, cur, fontsize=8.5, color=GREY, ha="right")
+        ax.text(8.5, y+0.78, amount, fontsize=14, weight="bold", color=NAVY, ha="right")
+        ax.text(4.85, y+0.32, date, fontsize=8.5, color=GREY, va="center")
+        arrow(ax, 3.53, 4.15, 4.56, y+0.72, color=ec, lw=1.3, rad=-0.06)
+    ax.text(7.55, 0.85, "Currency comes from the region. Number and date formats come from the active language.",
+            ha="center", fontsize=9.0, color=GREY)
+    ax.text(11.35, 6.05, "The rates are illustrative,\nlabelled in code, and easy\nto replace with a real provider.",
+            fontsize=8.8, color=NAVY, va="top")
+    footnote(ax, 14.5, "Region matrix")
+    fig.savefig(OUT/"fig16_region_matrix.png", bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
 
 if __name__ == "__main__":
     for fn in [fig_roadmap, fig_http_cycle, fig_no_cache, fig_session, fig_api_layers, fig_erd,
-               fig_pipeline, fig_auth, fig_chart, fig_email, fig_map, fig_deploy, fig_tls, fig_age, fig_ui]:
+               fig_pipeline, fig_auth, fig_locale_pipeline, fig_region_matrix,
+               fig_chart, fig_email, fig_map, fig_deploy, fig_tls, fig_age, fig_ui]:
         print("drawing", fn.__name__)
         fn()
     print("done:", len(list(OUT.glob("*.png"))), "images")

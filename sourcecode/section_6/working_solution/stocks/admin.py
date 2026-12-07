@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import PriceAlert, PriceSnapshot, Ticker
+from .models import PriceSnapshot, Ticker
 
 
 class PriceSnapshotInline(admin.TabularInline):
@@ -26,23 +26,3 @@ class PriceSnapshotAdmin(admin.ModelAdmin):
     search_fields = ("ticker__symbol", "ticker__name")
     date_hierarchy = "observed_at"
     ordering = ("-observed_at",)
-
-
-@admin.register(PriceAlert)
-class PriceAlertAdmin(admin.ModelAdmin):
-    """Staff see every user's alerts here (valuable for support/debugging)."""
-
-    list_display = (
-        "user",
-        "ticker",
-        "direction",
-        "threshold",
-        "active",
-        "last_triggered_at",
-        "created_at",
-    )
-    list_filter = ("direction", "active", "ticker")
-    search_fields = ("user__username", "user__email", "ticker__symbol")
-    readonly_fields = ("created_at", "last_triggered_at")
-    date_hierarchy = "created_at"
-    ordering = ("-created_at",)

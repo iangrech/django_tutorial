@@ -1,147 +1,102 @@
-# Section 5 — Matplotlib price charts (working solution)
+# Section 5 — Internationalization, Regions and Locale (working solution)
 
-A small Django stock tracker. Logged-in users browse tickers, select a time
-range, and view a server-generated PNG line chart followed by the underlying
-price table. The section also includes a PostgreSQL-ready project, management
-commands, an authenticated UI, and a read-only DRF API with Swagger docs.
+A standalone Django 5 project that turns the stock dashboard into a
+locale-aware application:
 
-## What this solution demonstrates
+- English and Italian UI, with `/en/` and `/it/` URL prefixes.
+- A language switcher using Django's `set_language` view.
+- Translated templates, form labels, flash messages and validation messages.
+- Per-user region and time-zone preferences.
+- USD base prices converted to EUR/GBP/USD for display using clearly labelled
+  illustrative rates.
+- Locale-aware number formatting (`€1,234.56` versus `1.234,56 €`) and
+  time-zone-aware dates.
+- A JSON API that respects `Accept-Language` and accepts `?lang=`/`?region=`
+  overrides.
 
-- `?period=1d|1w|1m|1y` range selection, defaulting to `1m`.
-- Matplotlib chart generation in `stocks/services/charts.py` using the
-  **headless Agg backend** and an in-memory `BytesIO` buffer.
-- Date-aware x-axis labels, title, axis labels, grid, and a friendly
-  no-data placeholder chart.
-- `GET /stocks/<symbol>/chart.png` serves `image/png`; no chart files are
-  written to disk.
-- Page controls preserve the selected range and a data table appears below
-  the chart.
-- Yahoo Finance chart API fetching with a deterministic, labelled `demo`
-  fallback so the tutorial works offline.
-- Login-required stock pages, admin, PostgreSQL or SQLite, migrations, and
-  tests.
+No external APIs or credentials are required.
 
-## Project layout
-
-```
-config/                 Django project settings and root URLs
-stocks/
-  services/finance.py   Yahoo fetching + deterministic demo prices
-  services/charts.py    Matplotlib Agg rendering into BytesIO
-  views.py              dashboard, detail page, chart endpoint
-  management/commands/  seed_demo_data, fetch_prices
-  templates/            full HTML pages and login page
-api/                    DRF serializers/views + drf-spectacular docs
-static/css/styles.css   simple custom CSS (no Bootstrap required)
-db/schema.sql           PostgreSQL DDL reference
-```
-
-## Quick start (SQLite, no Postgres required)
-
-From this `working_solution/` directory:
+## Run it
 
 ```bash
-source ../../../../.venv/bin/activate      # or your own virtualenv
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-export USE_SQLITE=1
 python manage.py migrate
-python manage.py seed_demo_data
+python manage.py seed_demo_data --with-demo-user
 python manage.py runserver
 ```
 
-Open <http://127.0.0.1:8000/>; you will be redirected to the login page.
+Open <http://127.0.0.1:8000/>. The demo account is `demo` /
+`demo-password-123`. Visit:
 
-### Create a test superuser
+- `/en/` — English dashboard
+- `/it/` — Italian dashboard
+- `/en/preferences/` — region, time zone and language
+- `/api/prices/AAPL/?region=EU&lang=it` — localized JSON
+- `/api/docs/` — Swagger UI
 
-```bash
-export USE_SQLITE=1
-DJANGO_SUPERUSER_PASSWORD='change-me-now' \
-  python manage.py createsuperuser --noinput \
-  --username demo --email demo@example.com
-```
+## Translation catalog
 
-Then log in at `/login/` with `demo` / `change-me-now`. Staff users can also
-open `/admin/`. For a normal learner account, create one in the admin first;
-Section 6 adds a public registration page that collects email addresses.
-
-## Quick start (PostgreSQL)
+The Italian catalogue lives at `locale/it/LC_MESSAGES/django.po`. After changing
+strings, regenerate and compile it:
 
 ```bash
-cp .env.example .env
-docker compose up -d
-# edit .env if your database settings differ
-python manage.py migrate
-python manage.py seed_demo_data
-python manage.py runserver
+python manage.py makemessages -l it --no-wrap
+# edit the new msgstr entries
+python manage.py compilemessages
 ```
 
-Settings read `USE_SQLITE`, `DATABASE_URL`, or the individual `DB_NAME`,
-`DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT` variables. A local `.env`
-file is loaded automatically and existing environment variables take
-precedence. Set `USE_SQLITE=1` for tests and classroom demos.
+`django.mo` is committed so the project works without gettext installed on the
+reader's machine. If you add a language, add it to `LANGUAGES`, create the
+catalogue, and translate the strings.
 
 ## Routes
 
 | Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/` | Redirect to `/stocks/` |
-| GET | `/stocks/` | Dashboard (login required) |
-| GET | `/stocks/<symbol>/` | Chart page, `?period=1d\|1w\|1m\|1y` |
-| GET | `/stocks/<symbol>/chart.png` | Server-rendered PNG (login required) |
-| GET/POST | `/login/`, `/logout/` | Django authentication |
-| GET | `/admin/` | Ticker, price, and user admin |
-| GET | `/api/tickers/` | DRF ticker list with latest price |
-| GET | `/api/tickers/<symbol>/prices/` | Price history JSON |
-| GET | `/api/docs/` | Swagger UI |
-| GET | `/api/schema/` | OpenAPI schema |
+|---|---|---|
+| GET | `/` | Redirect to `/en/` |
+| GET | `/en/`, `/it/` | Localized dashboard (login required) |
+| GET | `/en/stocks/<symbol>/`, `/it/stocks/<symbol>/` | Localized history |
+| GET/POST | `/en/preferences/`, `/it/preferences/` | Region/time-zone/language form |
+| POST | `/i18n/setlang/` | Django language switch |
+| GET/POST | `/accounts/login/` | Login |
+| POST | `/accounts/logout/` | Logout |
+| GET | `/api/prices/<symbol>/` | Localized price JSON |
+| GET | `/api/health/` | Health check |
+| GET | `/api/schema/`, `/api/docs/` | OpenAPI schema and Swagger UI |
 
-## Management commands
+## Locale design
 
-```bash
-# Deterministic offline demo data (5 tickers, daily + recent hourly prices)
-python manage.py seed_demo_data
-python manage.py seed_demo_data --days 120
-
-# Try Yahoo Finance; fall back to labelled demo data when offline
-python manage.py fetch_prices --range 1mo
-python manage.py fetch_prices --symbol AAPL --symbol MSFT
-```
-
-## Charts and headless Matplotlib
-
-`stocks/services/charts.py` selects the non-interactive `Agg` backend before
-it imports Matplotlib, creates a `Figure`/`FigureCanvasAgg`, writes PNG bytes
-into `BytesIO`, and returns the buffer to the view. This is safe on headless
-servers, containers, and CI: there is no GUI, no `plt.show()`, and no
-server-side image file. Matplotlib's cache directory is redirected to a
-writable temp directory so a read-only home directory does not break
-rendering.
-
-If Yahoo is unreachable, `finance.py` generates reproducible prices from a
-SHA-256 seed of the ticker and labels them with `source="demo"`.
+- **Language** is selected by the URL prefix (`/en/`, `/it/`) and stored in the
+  `djangofinsim_language` cookie by Django's language switch.
+- **Region** is a user preference: `US` → USD, `EU` → EUR, `UK` → GBP.
+- **Currency** conversion uses fixed demonstration rates in
+  `stocks/services/formatting.py`. They are not live market rates.
+- **Time zone** is a user preference. `UserTimeZoneMiddleware` activates it for
+  authenticated requests; the API formats each timestamp explicitly.
+- **Number and date formats** come from Django's locale data (`it` uses comma
+  decimals and a different short datetime format).
 
 ## Tests
 
-Tests use SQLite and never call the network (the seed command is offline and
-the fetch command is mocked where needed):
-
 ```bash
-export USE_SQLITE=1
 python manage.py check
 python manage.py test
 ```
 
-The suite checks the PNG response and content type, bad ticker 404s, range
-controls and chart image on the page, period fallback, no-data states, seeded
-demo data, API JSON, and Swagger availability.
+The suite covers translation activation, the language switch, currency
+conversion and symbols, localized separators, time-zone conversion, preference
+ownership, the API's `Accept-Language`/region negotiation, the seed command and
+the dashboard/detail pages.
 
-## Notes for learners
+## Layout
 
-- The `period` value is validated against a whitelist; an unknown value falls
-  back to the default one-month view.
-- Chart endpoints are login-protected along with the stock pages.
-- `LoginView` uses `stocks/templates/registration/login.html`; authenticated
-  requests to stock pages are required.
-- The data model uses a unique constraint on `(ticker, observed_at)` so
-  repeated fetches are idempotent.
+```text
+config/                 settings, URL prefixes, WSGI/ASGI
+stocks/                 models, forms, views, middleware, formatting service
+  management/commands/  seed_demo_data
+  templates/stocks/     localized dashboard, detail, preferences, login
+api/                    localized JSON endpoint and Swagger docs
+locale/it/LC_MESSAGES/  Italian .po and compiled .mo
+```

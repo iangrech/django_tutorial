@@ -2,9 +2,9 @@
 
 > **The brief.** Build a small but real stock-market observatory with Django. It will accept user input, talk to a finance API, store prices in PostgreSQL, authenticate and block users, draw charts, send email, show a head office on a map, and finally run behind HTTPS on a public server. Every section is a challenge. Every challenge ends with code you can run.
 
-![Figure 1 — The tutorial roadmap: an introduction and nine build sections.](images/fig00_roadmap.png)
+![Figure 1 — The tutorial roadmap: an introduction and ten build sections.](images/fig00_roadmap.png)
 
-*Figure 1 — The tutorial roadmap: an introduction and nine build sections.*
+*Figure 1 — The tutorial roadmap: an introduction and ten build sections.*
 
 ## 0.1 The story and the promise
 
@@ -27,7 +27,7 @@ Each section has the same rhythm:
 5. **The checkpoint** — commands to run and behaviour to verify.
 6. **If you get stuck** — where the working solution lives and what to compare.
 
-There are nine build sections plus this introduction, and a certificate laboratory at the end. The sections are cumulative in spirit: Section 1's form handling returns in Section 2, Section 2's finance adapter becomes Section 3's database loader, Section 3's models feed Sections 5–7. You can, however, open any section's `working_solution` and run it on its own.
+There are ten build sections plus this introduction, and a certificate laboratory at the end. The sections are cumulative in spirit: Section 1's form handling returns in Section 2, Section 2's finance adapter becomes Section 3's database loader, Section 3's models feed Sections 6–8. You can, however, open any section's `working_solution` and run it on its own.
 
 Every section ships with two code folders:
 
@@ -55,7 +55,7 @@ You do **not** need previous Django experience. You do need:
 - the idea of an HTTP request and response;
 - basic SQL: `SELECT`, `INSERT`, `UPDATE`, `DELETE`, and a passing acquaintance with a primary key and a join.
 
-You do **not** need a paid finance API key. Section 2 uses Yahoo Finance's public chart endpoint and includes a deterministic demo fallback for offline work. Section 7 uses a Google Maps key only if you want the real map; a fallback keeps the page useful without one.
+You do **not** need a paid finance API key. Section 2 uses Yahoo Finance's public chart endpoint and includes a deterministic demo fallback for offline work. Section 8 uses a Google Maps key only if you want the real map; a fallback keeps the page useful without one.
 
 ## 0.4 Install and verify
 
@@ -106,7 +106,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 pip install "Django==5.0.*" requests python-dotenv
 ```
 
-From Section 2 you will add `djangorestframework` and `drf-spectacular`; from Section 3, `psycopg[binary]`; from Section 5, `matplotlib`; from Section 8, `gunicorn` and `whitenoise`. Each section folder has its own `requirements.txt` so you always know what that version needs.
+From Section 2 you will add `djangorestframework` and `drf-spectacular`; from Section 3, `psycopg[binary]`; from Section 6, `matplotlib`; from Section 9, `gunicorn` and `whitenoise`. Each section folder has its own `requirements.txt` so you always know what that version needs.
 
 ### Step 4 — Verify the installation
 
@@ -178,7 +178,7 @@ A few conventions make the commands easier to follow.
 - **Never commit secrets.** `SECRET_KEY`, database passwords, SMTP passwords, Google Maps keys and API tokens belong in environment variables or a local `.env` file that is excluded by `.gitignore`.
 - **Never paste real brokerage credentials into a tutorial project.** We only read public quote data.
 
-If you see a line such as `DEBUG = True` in a settings file, remember it is a development setting. Section 8 turns it off and explains why a public Django site with `DEBUG=True` leaks information.
+If you see a line such as `DEBUG = True` in a settings file, remember it is a development setting. Section 9 turns it off and explains why a public Django site with `DEBUG=True` leaks information.
 
 ## 0.8 The shape of a Django project
 
@@ -260,6 +260,6 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Then open the URL printed in that section's README. Section 3 and later projects default to PostgreSQL; set `USE_SQLITE=1` when you want a zero-configuration demo, as explained in their READMEs.
+Then open the URL printed in that section's README. Most later projects are PostgreSQL-ready; Section 5 uses SQLite by default. Set `USE_SQLITE=1` when you want a zero-configuration demo, as explained in their READMEs.
 
 The skeleton is deliberately incomplete. It runs, but its pages contain TODOs instead of the finished behaviour. Read the TODO comments, write the missing function, and compare with `working_solution` only when you are ready. The fastest way to learn is to make the smallest change that turns a TODO into a working feature.

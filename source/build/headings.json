@@ -416,343 +416,421 @@
   {
     "id": "h_70",
     "level": 1,
-    "text": "Section 5 \u2014 Seeing the Shape: Charts with Matplotlib",
+    "text": "Section 5 \u2014 Talk Local: Internationalization, Regions and Locale",
     "key": "5"
   },
   {
     "id": "h_71",
     "level": 2,
-    "text": "5.1 Why generate the chart on the server?",
+    "text": "5.1 The challenge: three locale tasks",
     "key": "5.1"
   },
   {
     "id": "h_72",
     "level": 2,
-    "text": "5.2 Matplotlib in a web process",
+    "text": "5.2 Internationalization, localization and locale",
     "key": "5.2"
   },
   {
     "id": "h_73",
     "level": 2,
-    "text": "5.3 The chart service",
+    "text": "5.3 Configure languages, catalogues and middleware",
     "key": "5.3"
   },
   {
     "id": "h_74",
-    "level": 2,
-    "text": "5.4 The endpoint and the period controls",
-    "key": "5.4"
+    "level": 3,
+    "text": "Prefix the human-facing pages",
+    "key": ""
   },
   {
     "id": "h_75",
     "level": 2,
-    "text": "5.5 The data table below the chart",
-    "key": "5.5"
+    "text": "5.4 Challenge 1: translate the interface",
+    "key": "5.4"
   },
   {
     "id": "h_76",
-    "level": 2,
-    "text": "5.6 Performance, caching and honesty",
-    "key": "5.6"
+    "level": 3,
+    "text": "Extract and compile the catalogue",
+    "key": ""
   },
   {
     "id": "h_77",
-    "level": 2,
-    "text": "5.7 Tests and checkpoint",
-    "key": "5.7"
+    "level": 3,
+    "text": "The language switcher",
+    "key": ""
   },
   {
     "id": "h_78",
     "level": 2,
-    "text": "5.8 Troubleshooting and extensions",
-    "key": "5.8"
+    "text": "5.5 Regions, currencies and honest rates",
+    "key": "5.5"
   },
   {
     "id": "h_79",
-    "level": 1,
-    "text": "Section 6 \u2014 The Signal: Sending Email",
-    "key": "6"
+    "level": 2,
+    "text": "5.6 Time zones and locale-aware dates",
+    "key": "5.6"
   },
   {
     "id": "h_80",
     "level": 2,
-    "text": "6.1 Transactional email vs marketing email",
-    "key": "6.1"
+    "text": "5.7 Challenge 3: a locale-aware API",
+    "key": "5.7"
   },
   {
     "id": "h_81",
     "level": 2,
-    "text": "6.2 Email backends: console, file, memory, SMTP",
-    "key": "6.2"
+    "text": "5.8 Tests and checkpoint",
+    "key": "5.8"
   },
   {
     "id": "h_82",
     "level": 2,
-    "text": "6.3 The alert model",
-    "key": "6.3"
+    "text": "5.9 Troubleshooting and extensions",
+    "key": "5.9"
   },
   {
     "id": "h_83",
+    "level": 1,
+    "text": "Section 6 \u2014 Seeing the Shape: Charts with Matplotlib",
+    "key": "6"
+  },
+  {
+    "id": "h_84",
+    "level": 2,
+    "text": "6.1 Why generate the chart on the server?",
+    "key": "6.1"
+  },
+  {
+    "id": "h_85",
+    "level": 2,
+    "text": "6.2 Matplotlib in a web process",
+    "key": "6.2"
+  },
+  {
+    "id": "h_86",
+    "level": 2,
+    "text": "6.3 The chart service",
+    "key": "6.3"
+  },
+  {
+    "id": "h_87",
+    "level": 2,
+    "text": "6.4 The endpoint and the period controls",
+    "key": "6.4"
+  },
+  {
+    "id": "h_88",
+    "level": 2,
+    "text": "6.5 The data table below the chart",
+    "key": "6.5"
+  },
+  {
+    "id": "h_89",
+    "level": 2,
+    "text": "6.6 Performance, caching and honesty",
+    "key": "6.6"
+  },
+  {
+    "id": "h_90",
+    "level": 2,
+    "text": "6.7 Tests and checkpoint",
+    "key": "6.7"
+  },
+  {
+    "id": "h_91",
+    "level": 2,
+    "text": "6.8 Troubleshooting and extensions",
+    "key": "6.8"
+  },
+  {
+    "id": "h_92",
+    "level": 1,
+    "text": "Section 7 \u2014 The Signal: Sending Email",
+    "key": "7"
+  },
+  {
+    "id": "h_93",
+    "level": 2,
+    "text": "7.1 Transactional email vs marketing email",
+    "key": "7.1"
+  },
+  {
+    "id": "h_94",
+    "level": 2,
+    "text": "7.2 Email backends: console, file, memory, SMTP",
+    "key": "7.2"
+  },
+  {
+    "id": "h_95",
+    "level": 2,
+    "text": "7.3 The alert model",
+    "key": "7.3"
+  },
+  {
+    "id": "h_96",
     "level": 3,
     "text": "\"Crossed\" is doing some work here",
     "key": ""
   },
   {
-    "id": "h_84",
+    "id": "h_97",
     "level": 2,
-    "text": "6.4 The alert form and ownership",
-    "key": "6.4"
+    "text": "7.4 The alert form and ownership",
+    "key": "7.4"
   },
   {
-    "id": "h_85",
+    "id": "h_98",
     "level": 2,
-    "text": "6.5 Challenge 1: the check_alerts command",
-    "key": "6.5"
+    "text": "7.5 Challenge 1: the check_alerts command",
+    "key": "7.5"
   },
   {
-    "id": "h_86",
+    "id": "h_99",
     "level": 3,
     "text": "Scheduling it",
     "key": ""
   },
   {
-    "id": "h_87",
+    "id": "h_100",
     "level": 2,
-    "text": "6.6 Challenge 2: email the latest prices from the website",
-    "key": "6.6"
-  },
-  {
-    "id": "h_88",
-    "level": 2,
-    "text": "6.7 Deliverability, privacy and trust",
-    "key": "6.7"
-  },
-  {
-    "id": "h_89",
-    "level": 2,
-    "text": "6.8 Tests and checkpoint",
-    "key": "6.8"
-  },
-  {
-    "id": "h_90",
-    "level": 2,
-    "text": "6.9 Troubleshooting and extensions",
-    "key": "6.9"
-  },
-  {
-    "id": "h_91",
-    "level": 1,
-    "text": "Section 7 \u2014 The Atlas: Putting Headquarters on a Map",
-    "key": "7"
-  },
-  {
-    "id": "h_92",
-    "level": 2,
-    "text": "7.1 What maps need",
-    "key": "7.1"
-  },
-  {
-    "id": "h_93",
-    "level": 2,
-    "text": "7.2 Add headquarters fields to the model",
-    "key": "7.2"
-  },
-  {
-    "id": "h_94",
-    "level": 2,
-    "text": "7.3 Configure the Google Maps key",
-    "key": "7.3"
-  },
-  {
-    "id": "h_95",
-    "level": 2,
-    "text": "7.4 The map template",
-    "key": "7.4"
-  },
-  {
-    "id": "h_96",
-    "level": 2,
-    "text": "7.5 The no-key and no-coordinate fallbacks",
-    "key": "7.5"
-  },
-  {
-    "id": "h_97",
-    "level": 2,
-    "text": "7.6 Server-side vs client-side geocoding",
+    "text": "7.6 Challenge 2: email the latest prices from the website",
     "key": "7.6"
   },
   {
-    "id": "h_98",
+    "id": "h_101",
     "level": 2,
-    "text": "7.7 Privacy, cost and reliability",
+    "text": "7.7 Deliverability, privacy and trust",
     "key": "7.7"
   },
   {
-    "id": "h_99",
+    "id": "h_102",
     "level": 2,
     "text": "7.8 Tests and checkpoint",
     "key": "7.8"
   },
   {
-    "id": "h_100",
+    "id": "h_103",
     "level": 2,
     "text": "7.9 Troubleshooting and extensions",
     "key": "7.9"
   },
   {
-    "id": "h_101",
-    "level": 1,
-    "text": "Section 8 \u2014 Open to the World: Deploying on a Public Webserver",
-    "key": "8"
-  },
-  {
-    "id": "h_102",
-    "level": 2,
-    "text": "8.1 What changes when the site is public",
-    "key": "8.1"
-  },
-  {
-    "id": "h_103",
-    "level": 2,
-    "text": "8.2 Settings from the environment",
-    "key": "8.2"
-  },
-  {
     "id": "h_104",
-    "level": 2,
-    "text": "8.3 Gunicorn: the application server",
-    "key": "8.3"
+    "level": 1,
+    "text": "Section 8 \u2014 The Atlas: Putting Headquarters on a Map",
+    "key": "8"
   },
   {
     "id": "h_105",
     "level": 2,
-    "text": "8.4 Nginx: TLS, headers and static files",
-    "key": "8.4"
+    "text": "8.1 What maps need",
+    "key": "8.1"
   },
   {
     "id": "h_106",
     "level": 2,
-    "text": "8.5 Docker",
-    "key": "8.5"
+    "text": "8.2 Add headquarters fields to the model",
+    "key": "8.2"
   },
   {
     "id": "h_107",
     "level": 2,
-    "text": "8.6 Windows and macOS",
-    "key": "8.6"
+    "text": "8.3 Configure the Google Maps key",
+    "key": "8.3"
   },
   {
     "id": "h_108",
     "level": 2,
-    "text": "8.7 Challenge 1: obtain a signed certificate",
-    "key": "8.7"
+    "text": "8.4 The map template",
+    "key": "8.4"
   },
   {
     "id": "h_109",
+    "level": 2,
+    "text": "8.5 The no-key and no-coordinate fallbacks",
+    "key": "8.5"
+  },
+  {
+    "id": "h_110",
+    "level": 2,
+    "text": "8.6 Server-side vs client-side geocoding",
+    "key": "8.6"
+  },
+  {
+    "id": "h_111",
+    "level": 2,
+    "text": "8.7 Privacy, cost and reliability",
+    "key": "8.7"
+  },
+  {
+    "id": "h_112",
+    "level": 2,
+    "text": "8.8 Tests and checkpoint",
+    "key": "8.8"
+  },
+  {
+    "id": "h_113",
+    "level": 2,
+    "text": "8.9 Troubleshooting and extensions",
+    "key": "8.9"
+  },
+  {
+    "id": "h_114",
+    "level": 1,
+    "text": "Section 9 \u2014 Open to the World: Deploying on a Public Webserver",
+    "key": "9"
+  },
+  {
+    "id": "h_115",
+    "level": 2,
+    "text": "9.1 What changes when the site is public",
+    "key": "9.1"
+  },
+  {
+    "id": "h_116",
+    "level": 2,
+    "text": "9.2 Settings from the environment",
+    "key": "9.2"
+  },
+  {
+    "id": "h_117",
+    "level": 2,
+    "text": "9.3 Gunicorn: the application server",
+    "key": "9.3"
+  },
+  {
+    "id": "h_118",
+    "level": 2,
+    "text": "9.4 Nginx: TLS, headers and static files",
+    "key": "9.4"
+  },
+  {
+    "id": "h_119",
+    "level": 2,
+    "text": "9.5 Docker",
+    "key": "9.5"
+  },
+  {
+    "id": "h_120",
+    "level": 2,
+    "text": "9.6 Windows and macOS",
+    "key": "9.6"
+  },
+  {
+    "id": "h_121",
+    "level": 2,
+    "text": "9.7 Challenge 1: obtain a signed certificate",
+    "key": "9.7"
+  },
+  {
+    "id": "h_122",
     "level": 3,
     "text": "Prerequisites for a public certificate",
     "key": ""
   },
   {
-    "id": "h_110",
+    "id": "h_123",
     "level": 3,
     "text": "Linux: Certbot with Nginx",
     "key": ""
   },
   {
-    "id": "h_111",
+    "id": "h_124",
     "level": 3,
     "text": "macOS: Certbot",
     "key": ""
   },
   {
-    "id": "h_112",
+    "id": "h_125",
     "level": 3,
     "text": "Windows: Win-acme",
     "key": ""
   },
   {
-    "id": "h_113",
+    "id": "h_126",
     "level": 3,
     "text": "Install and verify",
     "key": ""
   },
   {
-    "id": "h_114",
+    "id": "h_127",
     "level": 2,
-    "text": "8.8 Health checks, static files and backups",
-    "key": "8.8"
-  },
-  {
-    "id": "h_115",
-    "level": 2,
-    "text": "8.9 Security checklist and go-live",
-    "key": "8.9"
-  },
-  {
-    "id": "h_116",
-    "level": 2,
-    "text": "8.10 Troubleshooting and extensions",
-    "key": "8.10"
-  },
-  {
-    "id": "h_117",
-    "level": 1,
-    "text": "Section 9 \u2014 The Padlock: A Signed-Certificate Laboratory",
-    "key": "9"
-  },
-  {
-    "id": "h_118",
-    "level": 2,
-    "text": "9.1 What a signed certificate actually is",
-    "key": "9.1"
-  },
-  {
-    "id": "h_119",
-    "level": 2,
-    "text": "9.2 ACME and Let's Encrypt",
-    "key": "9.2"
-  },
-  {
-    "id": "h_120",
-    "level": 2,
-    "text": "9.3 Linux: issue a certificate",
-    "key": "9.3"
-  },
-  {
-    "id": "h_121",
-    "level": 2,
-    "text": "9.4 macOS: issue a certificate",
-    "key": "9.4"
-  },
-  {
-    "id": "h_122",
-    "level": 2,
-    "text": "9.5 Windows: issue a certificate",
-    "key": "9.5"
-  },
-  {
-    "id": "h_123",
-    "level": 2,
-    "text": "9.6 The companion scripts, line by line",
-    "key": "9.6"
-  },
-  {
-    "id": "h_124",
-    "level": 2,
-    "text": "9.7 Install, reload and verify",
-    "key": "9.7"
-  },
-  {
-    "id": "h_125",
-    "level": 2,
-    "text": "9.8 Renewal and monitoring",
+    "text": "9.8 Health checks, static files and backups",
     "key": "9.8"
   },
   {
-    "id": "h_126",
+    "id": "h_128",
     "level": 2,
-    "text": "9.9 The challenge, troubleshooting and extensions",
+    "text": "9.9 Security checklist and go-live",
     "key": "9.9"
+  },
+  {
+    "id": "h_129",
+    "level": 2,
+    "text": "9.10 Troubleshooting and extensions",
+    "key": "9.10"
+  },
+  {
+    "id": "h_130",
+    "level": 1,
+    "text": "Section 10 \u2014 The Padlock: A Signed-Certificate Laboratory",
+    "key": "10"
+  },
+  {
+    "id": "h_131",
+    "level": 2,
+    "text": "10.1 What a signed certificate actually is",
+    "key": "10.1"
+  },
+  {
+    "id": "h_132",
+    "level": 2,
+    "text": "10.2 ACME and Let's Encrypt",
+    "key": "10.2"
+  },
+  {
+    "id": "h_133",
+    "level": 2,
+    "text": "10.3 Linux: issue a certificate",
+    "key": "10.3"
+  },
+  {
+    "id": "h_134",
+    "level": 2,
+    "text": "10.4 macOS: issue a certificate",
+    "key": "10.4"
+  },
+  {
+    "id": "h_135",
+    "level": 2,
+    "text": "10.5 Windows: issue a certificate",
+    "key": "10.5"
+  },
+  {
+    "id": "h_136",
+    "level": 2,
+    "text": "10.6 The companion scripts, line by line",
+    "key": "10.6"
+  },
+  {
+    "id": "h_137",
+    "level": 2,
+    "text": "10.7 Install, reload and verify",
+    "key": "10.7"
+  },
+  {
+    "id": "h_138",
+    "level": 2,
+    "text": "10.8 Renewal and monitoring",
+    "key": "10.8"
+  },
+  {
+    "id": "h_139",
+    "level": 2,
+    "text": "10.9 The challenge, troubleshooting and extensions",
+    "key": "10.9"
   }
 ]

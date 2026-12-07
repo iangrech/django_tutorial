@@ -1,4 +1,4 @@
-"""Section 5 scaffold: implement server-side price charts here.
+"""Section 6 scaffold: implement server-side price charts here.
 
 TODO (challenge):
 1. Select Matplotlib's non-interactive ``Agg`` backend *before* importing
@@ -67,6 +67,6 @@ def render_price_chart(
     """
 
     raise NotImplementedError(
-        "Chart generation is the Section 5 challenge. "
+        "Chart generation is the Section 6 challenge. "
         "Implement render_price_chart in stocks/services/charts.py."
     )

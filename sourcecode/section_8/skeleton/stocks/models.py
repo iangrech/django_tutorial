@@ -1,6 +1,6 @@
 """Database models for DjangoFinSim.
 
-Section 7 adds the headquarters location fields used to place a Google Maps
+Section 8 adds the headquarters location fields used to place a Google Maps
 pin. Coordinates are stored as Decimal (not float) so they round-trip exactly
 and are easy to display.
 """

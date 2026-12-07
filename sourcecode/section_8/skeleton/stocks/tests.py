@@ -1,4 +1,4 @@
-"""Section 7 scaffold tests.
+"""Section 8 scaffold tests.
 
 TODO: add tests for:
 - the map container and HQ details on /stocks/<symbol>/;

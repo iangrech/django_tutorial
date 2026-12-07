@@ -1,67 +1,56 @@
-# Section 6 — Email alerts and emailed price lists (working solution)
+# Section 6 — Matplotlib price charts (working solution)
 
-This cumulative project keeps everything from Section 5 (Matplotlib price
-charts, range controls, authentication, API, Swagger) and adds transactional
-email:
+A small Django stock tracker. Logged-in users browse tickers, select a time
+range, and view a server-generated PNG line chart followed by the underlying
+price table. The section also includes a PostgreSQL-ready project, management
+commands, an authenticated UI, and a read-only DRF API with Swagger docs.
 
-1. **Price alerts** — a signed-in user creates a threshold alert for a ticker.
-   `check_alerts` fetches the current quote, emails the user when the
-   threshold is crossed, and records `last_triggered_at` to enforce a 24-hour
-   cooldown.
-2. **“Email me the latest prices”** — a CSRF-protected POST button on the
-   stock dashboard sends the signed-in user a plain-text list of the latest
-   stored prices.
+## What this solution demonstrates
 
-Both features use Django's `send_mail`. The default development backend is
-the console backend; SMTP is configurable entirely through environment
-variables. Users register with a required email address, and staff can inspect
-all alerts in the Django admin.
+- `?period=1d|1w|1m|1y` range selection, defaulting to `1m`.
+- Matplotlib chart generation in `stocks/services/charts.py` using the
+  **headless Agg backend** and an in-memory `BytesIO` buffer.
+- Date-aware x-axis labels, title, axis labels, grid, and a friendly
+  no-data placeholder chart.
+- `GET /stocks/<symbol>/chart.png` serves `image/png`; no chart files are
+  written to disk.
+- Page controls preserve the selected range and a data table appears below
+  the chart.
+- Yahoo Finance chart API fetching with a deterministic, labelled `demo`
+  fallback so the tutorial works offline.
+- Login-required stock pages, admin, PostgreSQL or SQLite, migrations, and
+  tests.
 
-## Routes
+## Project layout
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/stocks/` | Dashboard (login required) with email-prices button |
-| POST | `/stocks/email-prices/` | Email latest prices; CSRF protected |
-| GET/POST | `/alerts/` | List and create the current user's alerts |
-| POST | `/alerts/<pk>/delete/` | Delete the current user's alert |
-| GET/POST | `/register/` | Public registration, email required |
-| GET/POST | `/login/`, `/logout/` | Django authentication |
-| GET | `/stocks/<symbol>/` | Chart page (Section 5) |
-| GET | `/stocks/<symbol>/chart.png` | PNG chart (Section 5) |
-| GET | `/admin/` | Staff admin: all tickers, prices, alerts, users |
-| GET | `/api/tickers/`, `/api/tickers/<symbol>/prices/` | Read-only DRF API |
-| GET | `/api/docs/` | Swagger UI |
+```
+config/                 Django project settings and root URLs
+stocks/
+  services/finance.py   Yahoo fetching + deterministic demo prices
+  services/charts.py    Matplotlib Agg rendering into BytesIO
+  views.py              dashboard, detail page, chart endpoint
+  management/commands/  seed_demo_data, fetch_prices
+  templates/            full HTML pages and login page
+api/                    DRF serializers/views + drf-spectacular docs
+static/css/styles.css   simple custom CSS (no Bootstrap required)
+db/schema.sql           PostgreSQL DDL reference
+```
 
-## Data model
+## Quick start (SQLite, no Postgres required)
 
-`PriceAlert`:
-
-- `user` — owner, FK to Django's auth user.
-- `ticker` — FK to `Ticker`.
-- `threshold` — decimal price.
-- `direction` — `above` or `below`.
-- `active` — paused alerts are ignored by the command.
-- `last_triggered_at` — nullable; drives the cooldown.
-- `created_at` — automatic timestamp.
-
-All alert pages filter by `request.user`. Only staff see every user's alerts in
-the admin. Email always goes to `request.user.email`; alerts cannot be created
-or read for another user through the web views.
-
-## Setup
+From this `working_solution/` directory:
 
 ```bash
-cd working_solution
 source ../../../../.venv/bin/activate      # or your own virtualenv
 pip install -r requirements.txt
 
-# Fast local start (tests use this automatically)
 export USE_SQLITE=1
 python manage.py migrate
 python manage.py seed_demo_data
 python manage.py runserver
 ```
+
+Open <http://127.0.0.1:8000/>; you will be redirected to the login page.
 
 ### Create a test superuser
 
@@ -72,106 +61,70 @@ DJANGO_SUPERUSER_PASSWORD='change-me-now' \
   --username demo --email demo@example.com
 ```
 
-Log in at `/login/` with `demo` / `change-me-now`. To create a regular learner
-account, either use `/register/` (recommended; it requires an email) or add a
-user in `/admin/` and make sure the email field is filled in. The email-prices
-button and alert notifications need that address.
+Then log in at `/login/` with `demo` / `change-me-now`. Staff users can also
+open `/admin/`. For a normal learner account, create one in the admin first;
+Section 7 adds a public registration page that collects email addresses.
 
-### PostgreSQL
+## Quick start (PostgreSQL)
 
 ```bash
 cp .env.example .env
 docker compose up -d
+# edit .env if your database settings differ
 python manage.py migrate
 python manage.py seed_demo_data
 python manage.py runserver
 ```
 
-Settings support `USE_SQLITE=1`, `DATABASE_URL`, or `DB_NAME`, `DB_USER`,
-`DB_PASSWORD`, `DB_HOST`, and `DB_PORT`. `.env` is loaded automatically;
-existing environment variables win.
+Settings read `USE_SQLITE`, `DATABASE_URL`, or the individual `DB_NAME`,
+`DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT` variables. A local `.env`
+file is loaded automatically and existing environment variables take
+precedence. Set `USE_SQLITE=1` for tests and classroom demos.
 
-## Email configuration
+## Routes
 
-The safe default writes messages to the terminal:
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/` | Redirect to `/stocks/` |
+| GET | `/stocks/` | Dashboard (login required) |
+| GET | `/stocks/<symbol>/` | Chart page, `?period=1d\|1w\|1m\|1y` |
+| GET | `/stocks/<symbol>/chart.png` | Server-rendered PNG (login required) |
+| GET/POST | `/login/`, `/logout/` | Django authentication |
+| GET | `/admin/` | Ticker, price, and user admin |
+| GET | `/api/tickers/` | DRF ticker list with latest price |
+| GET | `/api/tickers/<symbol>/prices/` | Price history JSON |
+| GET | `/api/docs/` | Swagger UI |
+| GET | `/api/schema/` | OpenAPI schema |
 
-```env
-EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
-DEFAULT_FROM_EMAIL=Stock Tracker <noreply@example.com>
-```
-
-For a real SMTP provider:
-
-```env
-EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-EMAIL_HOST=smtp.example.com
-EMAIL_PORT=587
-EMAIL_USE_TLS=1
-EMAIL_HOST_USER=your-smtp-user
-EMAIL_HOST_PASSWORD=your-smtp-password
-DEFAULT_FROM_EMAIL=Stock Tracker <alerts@your-domain.example>
-```
-
-For development without an external provider, the console backend is ideal
-and requires no credentials. Tests override the backend with Django's
-`locmem` backend and inspect `mail.outbox`.
-
-## Checking alerts
+## Management commands
 
 ```bash
-export USE_SQLITE=1
-python manage.py check_alerts
-python manage.py check_alerts --dry-run
+# Deterministic offline demo data (5 tickers, daily + recent hourly prices)
+python manage.py seed_demo_data
+python manage.py seed_demo_data --days 120
+
+# Try Yahoo Finance; fall back to labelled demo data when offline
+python manage.py fetch_prices --range 1mo
+python manage.py fetch_prices --symbol AAPL --symbol MSFT
 ```
 
-The command:
+## Charts and headless Matplotlib
 
-- loads only active alerts and their users/tickers;
-- skips alerts triggered within `ALERT_COOLDOWN_HOURS` (default 24);
-- fetches a current quote with `stocks.services.finance.get_current_quote`
-  (Yahoo first, deterministic labelled demo fallback offline);
-- emails a plain-text message containing the ticker, current price,
-  threshold, direction, and timestamp;
-- records `last_triggered_at` only after a successful send;
-- catches quote and email-provider failures per alert, prints them to stderr,
-  continues with other alerts, and finishes with a summary.
+`stocks/services/charts.py` selects the non-interactive `Agg` backend before
+it imports Matplotlib, creates a `Figure`/`FigureCanvasAgg`, writes PNG bytes
+into `BytesIO`, and returns the buffer to the view. This is safe on headless
+servers, containers, and CI: there is no GUI, no `plt.show()`, and no
+server-side image file. Matplotlib's cache directory is redirected to a
+writable temp directory so a read-only home directory does not break
+rendering.
 
-Schedule it with cron, systemd, or your platform's scheduler. Example cron
-entry (every 15 minutes):
-
-```cron
-*/15 * * * * cd /path/to/section_6/working_solution && USE_SQLITE=1 /path/to/.venv/bin/python manage.py check_alerts >> check_alerts.log 2>&1
-```
-
-## Emailing the latest prices
-
-The button on `/stocks/` submits a POST form with a CSRF token to
-`/stocks/email-prices/`. `stocks/services/mailer.py` formats the latest stored
-price for each ticker and sends plain text. The view returns redirects with
-Django messages for success, missing email addresses, and provider failures.
-A GET request is rejected with 405. Anonymous POSTs are redirected to login.
-
-Because this reads snapshots from the database, run `fetch_prices` or
-`seed_demo_data` first for data to email.
-
-## Project layout (email additions)
-
-```
-stocks/
-  models.py                    Ticker, PriceSnapshot, PriceAlert
-  admin.py                     staff view of every alert
-  forms.py                     RegisterForm (required email), PriceAlertForm
-  services/mailer.py           send_stock_prices_email, send_price_alert_email
-  management/commands/check_alerts.py
-  templates/stocks/alerts.html
-  templates/stocks/register.html
-  tests.py                     39 tests across charts, API, alerts, email
-```
-
-Section 5's `stocks/services/charts.py` still uses Matplotlib's headless Agg
-backend and `BytesIO`; it never writes image files to disk.
+If Yahoo is unreachable, `finance.py` generates reproducible prices from a
+SHA-256 seed of the ticker and labels them with `source="demo"`.
 
 ## Tests
+
+Tests use SQLite and never call the network (the seed command is offline and
+the fetch command is mocked where needed):
 
 ```bash
 export USE_SQLITE=1
@@ -179,15 +132,16 @@ python manage.py check
 python manage.py test
 ```
 
-Coverage includes:
+The suite checks the PNG response and content type, bad ticker 404s, range
+controls and chart image on the page, period fallback, no-data states, seeded
+demo data, API JSON, and Swagger availability.
 
-- alert crossing for `above` and `below`;
-- no email when the threshold is not met;
-- 24-hour cooldown suppression and expiry;
-- quote-provider and email-provider failures reported without crashing;
-- inactive alerts and `--dry-run`;
-- alert page rendering, create/delete ownership, and POST-only deletion;
-- email-prices POST sending a message, anonymous rejection, GET rejection,
-  missing email, CSRF protection, and provider failure messaging;
-- registration collecting and normalising a required email;
-- all Section 5 chart, page, API, Swagger, and seed-command tests.
+## Notes for learners
+
+- The `period` value is validated against a whitelist; an unknown value falls
+  back to the default one-month view.
+- Chart endpoints are login-protected along with the stock pages.
+- `LoginView` uses `stocks/templates/registration/login.html`; authenticated
+  requests to stock pages are required.
+- The data model uses a unique constraint on `(ticker, observed_at)` so
+  repeated fetches are idempotent.

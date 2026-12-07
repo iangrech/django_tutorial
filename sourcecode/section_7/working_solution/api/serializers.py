@@ -1,31 +1,28 @@
-"""DRF serializers for the read-only DjangoFinSim API."""
 from rest_framework import serializers
 
 from stocks.models import PriceSnapshot, Ticker
 
 
-class TickerSerializer(serializers.ModelSerializer):
-    latest_price = serializers.DecimalField(
-        max_digits=12, decimal_places=2, read_only=True, allow_null=True
-    )
-
-    class Meta:
-        model = Ticker
-        fields = [
-            "id",
-            "symbol",
-            "name",
-            "hq_name",
-            "hq_address",
-            "latitude",
-            "longitude",
-            "latest_price",
-        ]
-
-
 class PriceSnapshotSerializer(serializers.ModelSerializer):
-    ticker = serializers.SlugRelatedField(slug_field="symbol", read_only=True)
+    ticker = serializers.CharField(source="ticker.symbol", read_only=True)
 
     class Meta:
         model = PriceSnapshot
-        fields = ["id", "ticker", "price", "observed_at", "source"]
+        fields = ("id", "ticker", "price", "observed_at", "source")
+
+
+class TickerSerializer(serializers.ModelSerializer):
+    latest_price = serializers.SerializerMethodField()
+    latest_observed_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Ticker
+        fields = ("symbol", "name", "latest_price", "latest_observed_at")
+
+    def get_latest_price(self, obj):
+        latest = obj.prices.first()
+        return str(latest.price) if latest else None
+
+    def get_latest_observed_at(self, obj):
+        latest = obj.prices.first()
+        return latest.observed_at if latest else None

@@ -1,4 +1,4 @@
-"""Login-protected HTML views for DjangoFinSim (Section 7 scaffold)."""
+"""Login-protected HTML views for DjangoFinSim (Section 8 scaffold)."""
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import DetailView, ListView, TemplateView
 
@@ -48,7 +48,7 @@ class TickerDetailView(LoginRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         context["recent_snapshots"] = self.object.snapshots.all()[:12]
 
-        # TODO (Section 7):
+        # TODO (Section 8):
         # 1. Expose settings.GOOGLE_MAPS_API_KEY to the template.
         # 2. Compute an OpenStreetMap bounding box from the ticker coordinates
         #    so the fallback iframe has something to show.
@@ -56,13 +56,3 @@ class TickerDetailView(LoginRequiredMixin, DetailView):
         #    Google Maps branch, the OSM fallback and the no-coordinates
         #    placeholder.
         return context
-
-
-# TODO (Section 8): production health check.
-# Add a @never_cache view that runs SELECT 1 and returns
-# {"status": "ok", "database": "ok"} with HTTP 200, or HTTP 503 when the
-# database is unavailable. Wire it up at /healthz/ in config/urls.py.
-def healthz(request):  # pragma: no cover - scaffold placeholder
-    from django.http import JsonResponse
-
-    return JsonResponse({"status": "todo", "database": "not-checked"})

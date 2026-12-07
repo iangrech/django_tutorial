@@ -1,44 +1,58 @@
-{% load static %}
+{% load i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Stock Tracker{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  <title>{% block title %}DjangoFinSim{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'stocks/css/app.css' %}">
 </head>
 <body>
   <header class="site-header">
-    <div class="nav-wrap">
-      <a class="brand" href="{% url 'stock_list' %}">Stock Tracker</a>
-      {% if user.is_authenticated %}
-        <nav class="nav-links" aria-label="Main navigation">
-          <a href="{% url 'stock_list' %}">Stocks</a>
-          <a href="/api/docs/">API docs</a>
-          {% if user.is_staff %}<a href="/admin/">Admin</a>{% endif %}
-          <span class="nav-user">{{ user.get_username }}</span>
-          <form class="inline-form" method="post" action="{% url 'logout' %}">
+    <div class="shell header-inner">
+      <a class="brand" href="{% url 'stocks:dashboard' %}">DjangoFinSim</a>
+      <nav class="site-nav" aria-label="{% translate 'Main navigation' %}">
+        <a href="{% url 'stocks:dashboard' %}">{% translate "Dashboard" %}</a>
+        <a href="{% url 'stocks:preferences' %}">{% translate "Preferences" %}</a>
+        <a href="/api/docs/">API</a>
+      </nav>
+      <div class="header-actions">
+        {% get_available_languages as LANGUAGES %}
+        <form method="post" action="{% url 'set_language' %}" class="language-form">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <label for="language-select">{% translate "Language" %}</label>
+          <select id="language-select" name="language" onchange="this.form.submit()">
+            {% for code, name in LANGUAGES %}
+              <option value="{{ code }}"{% if code == LANGUAGE_CODE %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+          <noscript><button type="submit">{% translate "Change" %}</button></noscript>
+        </form>
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'logout' %}" class="logout-form">
             {% csrf_token %}
-            <button class="btn btn-small btn-secondary" type="submit">Log out</button>
+            <button type="submit" class="link-button">{% translate "Log out" %}</button>
           </form>
-        </nav>
-      {% endif %}
+        {% else %}
+          <a href="{% url 'login' %}">{% translate "Log in" %}</a>
+        {% endif %}
+      </div>
     </div>
   </header>
 
-  <main>
+  <main class="shell main-content">
     {% if messages %}
-      <ul class="messages" aria-live="polite">
-        {% for message in messages %}
-          <li class="{{ message.tags }}">{{ message }}</li>
-        {% endfor %}
+      <ul class="messages">
+        {% for message in messages %}<li class="message {{ message.tags }}">{{ message }}</li>{% endfor %}
       </ul>
     {% endif %}
     {% block content %}{% endblock %}
   </main>
 
   <footer class="site-footer">
-    Django stock tracker tutorial &middot; prices are for learning, not trading.
+    <div class="shell">{% translate "Prices are illustrative and are not investment advice." %}</div>
   </footer>
 </body>
 </html>

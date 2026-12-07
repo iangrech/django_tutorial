@@ -1,4 +1,4 @@
-"""Tests for the Section 7 DjangoFinSim project.
+"""Tests for the Section 8 DjangoFinSim project.
 
 Everything runs against SQLite (USE_SQLITE=1) and no test touches the network.
 """
@@ -172,65 +172,3 @@ class ApiTests(TestCase):
         schema = self.client.get(reverse("schema"))
         self.assertEqual(schema.status_code, 200)
         self.assertIn("openapi", schema.content.decode().lower())
-
-
-class HealthCheckTests(TestCase):
-    def test_healthz_is_public_and_checks_the_database(self):
-        response = self.client.get(reverse("healthz"))
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "ok", "database": "ok"})
-
-    @override_settings(SECURE_SSL_REDIRECT=True)
-    def test_healthz_is_not_redirected_to_https(self):
-        # Docker/systemd probes hit the container over plain HTTP.
-        response = self.client.get(reverse("healthz"))
-        self.assertEqual(response.status_code, 200)
-
-    def test_healthz_returns_503_when_database_is_unavailable(self):
-        from unittest.mock import patch
-
-        with patch(
-            "stocks.views.connection.cursor",
-            side_effect=Exception("database down"),
-        ):
-            response = self.client.get(reverse("healthz"))
-
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json()["status"], "error")
-
-
-class ProductionSettingsTests(TestCase):
-    def test_debug_is_off_by_default_and_test_hosts_are_allowed(self):
-        from django.conf import settings
-
-        self.assertFalse(settings.DEBUG)
-        self.assertIn("testserver", settings.ALLOWED_HOSTS)
-        self.assertTrue(settings.SECRET_KEY)
-
-    def test_production_security_switches_are_wired(self):
-        from django.conf import settings
-
-        self.assertIn(
-            "whitenoise.middleware.WhiteNoiseMiddleware", settings.MIDDLEWARE
-        )
-        self.assertEqual(
-            settings.STORAGES["staticfiles"]["BACKEND"],
-            "whitenoise.storage.CompressedStaticFilesStorage",
-        )
-        self.assertTrue(settings.SESSION_COOKIE_HTTPONLY)
-        self.assertEqual(settings.X_FRAME_OPTIONS, "DENY")
-        self.assertTrue(settings.SECURE_CONTENT_TYPE_NOSNIFF)
-        self.assertEqual(
-            settings.SECURE_PROXY_SSL_HEADER,
-            ("HTTP_X_FORWARDED_PROTO", "https"),
-        )
-        self.assertIn(r"^healthz/$", settings.SECURE_REDIRECT_EXEMPT)
-        # USE_SQLITE tests deliberately keep insecure cookies/HSTS off.
-        self.assertFalse(settings.SESSION_COOKIE_SECURE)
-        self.assertFalse(settings.CSRF_COOKIE_SECURE)
-        self.assertEqual(settings.SECURE_HSTS_SECONDS, 0)
-
-    def test_static_root_is_configured(self):
-        from django.conf import settings
-
-        self.assertEqual(settings.STATIC_ROOT.name, "staticfiles")

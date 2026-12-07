@@ -5,10 +5,8 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
 
 from api.views import api_docs
-from stocks.views import healthz
 
 urlpatterns = [
-    path("healthz/", healthz, name="healthz"),  # TODO: real DB check
     path("admin/", admin.site.urls),
     # Authentication
     path(

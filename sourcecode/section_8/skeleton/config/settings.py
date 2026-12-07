@@ -1,5 +1,5 @@
 """
-Django settings for the Section 8 DjangoFinSim deployment exercise.
+Django settings for the Section 8 DjangoFinSim project.
 
 The project is intentionally environment driven: the same code runs against
 SQLite for tests/demos and PostgreSQL for the normal local setup.
@@ -8,8 +8,7 @@ Quick start (no PostgreSQL needed):
     USE_SQLITE=1 python manage.py migrate
     USE_SQLITE=1 python manage.py seed_demo_data --with-demo-user
 
-See README.md for the exercise checklist. This skeleton deliberately keeps
-DEBUG/dev defaults; Section 8 is about replacing them with production values.
+See README.md for the PostgreSQL and Google Maps setup.
 """
 from pathlib import Path
 import os
@@ -40,7 +39,7 @@ def env_list(name: str, default: str = "") -> list[str]:
 # ---------------------------------------------------------------------------
 # Core settings
 # ---------------------------------------------------------------------------
-# This is a tutorial development key. Never reuse it in production; Section 8
+# This is a tutorial development key. Never reuse it in production; Section 9
 # shows how to require a real DJANGO_SECRET_KEY when DEBUG is off.
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
@@ -175,22 +174,3 @@ SPECTACULAR_SETTINGS = {
 # Put the key in .env (never in source control). Without a key the detail page
 # falls back to an OpenStreetMap iframe, so the project still works offline.
 GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "")
-
-
-# ---------------------------------------------------------------------------
-# TODO (Section 8): production hardening
-# ---------------------------------------------------------------------------
-# Work through the checklist in deploy/README.md. At minimum:
-#   * default DEBUG to False and require DJANGO_SECRET_KEY when it is off;
-#   * read ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS from the environment;
-#   * enable secure cookies, HSTS and the HTTPS redirect toggles;
-#   * add WhiteNoise middleware/storage (requirements.txt already includes it);
-#   * define STATIC_ROOT and run collectstatic;
-#   * switch PostgreSQL credentials to environment variables (already partly
-#     done above) and configure gunicorn;
-#   * add a /healthz/ endpoint that checks the database;
-#   * add Dockerfile, docker-compose.prod.yml, deploy/nginx.conf,
-#     deploy/djangofinsim.service and .env.production.example.
-#
-# The current settings are intentionally the Section 7 development defaults so
-# the scaffold runs with `USE_SQLITE=1 python manage.py runserver`.

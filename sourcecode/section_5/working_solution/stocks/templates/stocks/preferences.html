@@ -1,0 +1,22 @@
+{% extends "stocks/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Preferences" %} · DjangoFinSim{% endblock %}
+{% block content %}
+<section class="card preferences-card">
+  <p class="eyebrow">{% translate "Locale" %}</p>
+  <h1>{% translate "Preferences" %}</h1>
+  <p class="lede">{% translate "Choose the language, currency region and time zone used across the site." %}</p>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field{% if field.errors %} has-error{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<p class="help-text">{{ field.help_text }}</p>{% endif %}
+        {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <button class="button" type="submit">{% translate "Save preferences" %}</button>
+  </form>
+</section>
+{% endblock %}

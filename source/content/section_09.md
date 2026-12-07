@@ -1,361 +1,415 @@
-# Section 9 — The Padlock: A Signed-Certificate Laboratory
+# Section 9 — Open to the World: Deploying on a Public Webserver
 
-> **The brief.** Obtain a real, signed TLS certificate. Use Let's Encrypt for a public domain and mkcert for local development. Do it on Linux, macOS and Windows, verify the chain, install it, and make renewal boring. The companion for this section is a well-commented shell script and a Windows batch script — no Django skeleton.
+> **The brief.** Take the observatory out of `runserver` and put it on the public internet. Run Django behind Gunicorn, put Nginx in front for TLS, serve static files, use PostgreSQL, keep secrets out of code, add health checks and backups, and obtain a signed certificate on Linux, macOS and Windows.
 
-A certificate is the part of HTTPS that users actually notice: the padlock. Encryption without identity is not enough; an attacker can encrypt traffic to a fake site. The signature on a certificate is a third party saying, "this public key belongs to this domain". This section makes that sentence concrete.
+Up to now the site has been a well-kept secret on `127.0.0.1`. A public deployment is not one command; it is a set of promises: the process restarts, the database survives a reboot, the certificate renews, static files load, secrets are not in Git, and an error page does not reveal the source code. This section walks through the production shape and gives you the artefacts to reproduce it. The certificate challenge is developed in depth in Section 10.
 
-![Figure 14 — A certificate chain from root to leaf, and the client that proves the domain.](images/fig12_tls_chain.png)
+![Figure 15 — The public route: browser → TLS → Nginx → Gunicorn → Django → PostgreSQL.](images/fig11_deploy.png)
 
-*Figure 14 — A certificate chain from root to leaf, and the client that proves the domain.*
+*Figure 15 — The public route: browser → TLS → Nginx → Gunicorn → Django → PostgreSQL.*
 
-## 9.1 What a signed certificate actually is
+## 9.1 What changes when the site is public
 
-A TLS certificate is a small data structure containing:
+`runserver` is a development server. It is single-process-ish, reloads on change, serves static files itself, is not hardened, and prints tracebacks. None of that belongs on the internet.
 
-- a **subject** — the domain name(s), in the Subject Alternative Name (SAN) extension;
-- a **public key** — the other half of which is the private key on your server;
-- **validity dates** — `notBefore` and `notAfter`;
-- an **issuer** — the CA that signed it;
-- **key usage** and extended key usage — what the key may be used for;
-- a **signature** — the issuer's cryptographic signature over the certificate contents.
+| Concern | Development | Production |
+|---|---|---|
+| App server | `manage.py runserver` | Gunicorn (Linux/macOS) or Waitress (Windows) |
+| Reverse proxy | none | Nginx (TLS, buffering, static caching) |
+| Database | SQLite or local Postgres | Managed or dedicated PostgreSQL |
+| Static files | Django dev server | WhiteNoise or Nginx |
+| Debug | `True` | `False` |
+| Secrets | hard-coded dev key | environment/secret manager |
+| HTTPS | optional | required |
+| Process supervision | your terminal | systemd, Docker, launchd, Windows Service |
+| Logs | terminal | journald, Docker logs, files, aggregator |
+| Backups | none | automated, tested restore |
+| Health check | none | `/healthz/` |
 
-The server sends the **leaf** certificate and usually one or more **intermediate** certificates. The browser has a set of trusted **root** certificates in its trust store. It builds a path:
+The application code barely changes. The environment, process model and perimeter change completely.
 
-```text
-Root CA (trusted by the OS/browser)
-  └── Intermediate CA (sent by the server)
-        └── Leaf certificate (your domain)
+## 9.2 Settings from the environment
+
+The Section 9 project makes `DEBUG` off by default and refuses to start without a real secret outside a demo:
+
+```python
+USE_SQLITE = env_bool("USE_SQLITE", False)
+DEBUG = env_bool("DJANGO_DEBUG", False)
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    if DEBUG or USE_SQLITE:
+        SECRET_KEY = "django-insecure-section8-tests-only-not-for-production"
+    else:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when DEBUG=0.")
 ```
 
-A **self-signed** certificate is signed by its own key. It encrypts, but no public root vouches for it, so browsers warn. A **signed** certificate is signed by a CA whose root is already trusted. That is the difference between "secure connection" and "secure connection to the site I think I'm visiting".
+Host and proxy settings are explicit:
 
-A **full chain** is the leaf plus the intermediates. Nginx's `ssl_certificate` should point at `fullchain.pem`; `ssl_certificate_key` points at `privkey.pem`. If you send only the leaf, some clients can find the intermediate through cached/AIA fetching, but many will fail. Always send the full chain.
+```python
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+```
 
-The **private key** must never be transmitted, committed, emailed or baked into a container image. Its permissions should be `0600`, owned by root or the service account. The certificate and chain are public.
+A reverse proxy terminates TLS and forwards HTTP to Gunicorn. Without `SECURE_PROXY_SSL_HEADER`, Django sees the request as HTTP and may redirect forever or refuse secure cookies. The `X-Forwarded-Proto` header must be set by **your** proxy, and the app must not be directly reachable from the internet, or a client can spoof it.
 
-## 9.2 ACME and Let's Encrypt
-
-Let's Encrypt is a free, automated CA. It uses the **ACME** protocol (Automatic Certificate Management Environment):
-
-1. The client creates an account key and an order for a domain.
-2. The CA returns challenges.
-3. For **HTTP-01**, the client places a token at `http://DOMAIN/.well-known/acme-challenge/<token>`.
-4. The CA fetches it from the public internet and verifies the token.
-5. The CA issues a certificate; the client saves it and reloads the web server.
-
-There is also **DNS-01**, which proves control by creating a DNS TXT record. It is required for wildcard certificates and useful when port 80 is blocked. This lab uses HTTP-01 because it is the simplest and the Section 8 Nginx configuration already exposes the challenge directory.
-
-Prerequisites:
-
-- a **real domain** whose A/AAAA record points at your server;
-- **port 80 reachable** from the public internet;
-- **port 443** open for clients;
-- a correct **system clock**;
-- no proxy or CDN intercepting the challenge unless it is configured to pass it through.
-
-A Let's Encrypt certificate lasts **90 days**. Automation is not optional; manual renewal is a future outage. Clients such as Certbot install a timer or cron job, and a deploy hook reloads the web server after a successful renewal.
-
-> **Rate limits are real.** Use the staging environment while testing. The companion script has `--staging` and `--dry-run` specifically so you do not burn production limits on typos.
-
-## 9.3 Linux: issue a certificate
-
-On Ubuntu/Debian:
+Generate a secret:
 
 ```bash
-sudo apt update
-sudo apt install -y certbot
-sudo mkdir -p /var/www/certbot
+python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-Make sure Nginx serves the challenge directory (the Section 8 config does):
+Put it in `/etc/djangofinsim/djangofinsim.env` with mode `600`, or in a secret manager. Do not email it, paste it into a ticket, or commit `.env.production`.
+
+## 9.3 Gunicorn: the application server
+
+Gunicorn is a pre-fork WSGI server. It starts worker processes and a master process that supervises them:
+
+```bash
+gunicorn config.wsgi:application \
+  --bind 127.0.0.1:8000 \
+  --workers 3 \
+  --timeout 60 \
+  --access-logfile - \
+  --error-logfile -
+```
+
+Rules of thumb:
+
+- **Workers:** start with `2 × CPU cores + 1`, then measure. Each worker is a separate Python process with its own memory. A chart-heavy page uses more memory than a JSON endpoint.
+- **Timeout:** 60 seconds is generous for this app. Do not set it so low that a slow email or database query is killed mid-request.
+- **Bind:** bind to `127.0.0.1` when Nginx is on the same host. Bind to `0.0.0.0` only inside a container network, never directly to the public internet.
+- **Logs:** stdout/stderr, so systemd/journald or Docker collects them. Do not write application logs to a file inside the container.
+- **Reload:** `SIGHUP` gracefully reloads workers. `systemctl reload djangofinsim` or `kill -HUP <master>`.
+
+Gunicorn is not a process supervisor. If it dies, something must restart it. That is systemd's job on Linux, Docker's restart policy in a container, launchd on macOS, and a Windows service wrapper on Windows.
+
+The provided `deploy/djangofinsim.service`:
+
+```ini
+[Unit]
+Description=DjangoFinSim Django app (gunicorn)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=djangofinsim
+Group=www-data
+WorkingDirectory=/srv/djangofinsim
+EnvironmentFile=/etc/djangofinsim/djangofinsim.env
+ExecStart=/srv/djangofinsim/.venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8000 --workers 3 --timeout 60 \
+    --access-logfile - --error-logfile -
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Install it:
+
+```bash
+sudo cp deploy/djangofinsim.service /etc/systemd/system/djangofinsim.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now djangofinsim
+sudo systemctl status djangofinsim
+journalctl -u djangofinsim -f
+```
+
+`PrivateTmp=true` gives the service a private `/tmp`, which is good for isolation but means Matplotlib's cache directory must be writable inside that namespace. The chart service sets `MPLCONFIGDIR` to a temporary directory, so it is. If you add file uploads or a local cache, give the service a proper `StateDirectory` or a writable path.
+
+## 9.4 Nginx: TLS, headers and static files
+
+Nginx faces the internet on 80 and 443. It terminates TLS, redirects HTTP, proxies to Gunicorn, and can add security headers.
+
+The provided configuration has two server blocks:
 
 ```nginx
-location /.well-known/acme-challenge/ {
-    root /var/www/certbot;
-    default_type "text/plain";
+upstream djangofinsim_app {
+    server 127.0.0.1:8000;
+    keepalive 16;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name djangofinsim.example.com;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type "text/plain";
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    server_name djangofinsim.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/djangofinsim.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/djangofinsim.example.com/privkey.pem;
+
+    location / {
+        proxy_pass http://djangofinsim_app;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
 }
 ```
 
-Then use the script:
+Key details:
 
-```bash
-cd sourcecode/section_9/working_solution
-sudo DOMAIN=stocks.example.com \
-     EMAIL=admin@example.com \
-     WEBROOT=/var/www/certbot \
-     ./generate_certificate.sh
-```
+- **Port 80 stays open** for ACME HTTP-01 challenges and the redirect. Do not close it just because the site is HTTPS-only; certificate renewal needs it unless you use DNS-01.
+- **`X-Forwarded-Proto $scheme`** tells Django whether the original request was HTTP or HTTPS. This is what pairs with `SECURE_PROXY_SSL_HEADER`.
+- **`Host $host`** preserves the hostname so `ALLOWED_HOSTS` and absolute URLs work.
+- **`X-Forwarded-For`** preserves the client address for logs and rate limiting. Trust it only from a proxy you control.
+- **`ssl_certificate`** points at `fullchain.pem` (leaf plus intermediates), not the leaf alone. A missing intermediate causes trust errors on some clients.
+- **TLS 1.2/1.3 only.** Older protocols are deprecated. Let the library choose modern ciphers; `ssl_prefer_server_ciphers off` is appropriate for TLS 1.3.
+- **HSTS** is set by Nginx in the example and can also be set by Django. Enable it in one place to avoid conflicting values. Start with a short max-age while testing.
 
-Or with certbot directly:
-
-```bash
-sudo certbot certonly --webroot -w /var/www/certbot \
-  -d stocks.example.com --email admin@example.com --agree-tos
-```
-
-The files appear under `/etc/letsencrypt/live/stocks.example.com/`:
-
-```text
-cert.pem        leaf only (rarely what Nginx wants)
-chain.pem       intermediates
-fullchain.pem   leaf + intermediates  ← ssl_certificate
-privkey.pem     private key           ← ssl_certificate_key
-```
-
-If Nginx is not running yet, use standalone validation:
-
-```bash
-sudo systemctl stop nginx
-sudo DOMAIN=stocks.example.com EMAIL=admin@example.com \
-     ./generate_certificate.sh --standalone
-sudo systemctl start nginx
-```
-
-Standalone binds port 80 temporarily. It will fail if another process owns the port, and it causes a brief outage on a live server. Webroot is the better long-term choice.
-
-Test with staging first:
-
-```bash
-sudo DOMAIN=stocks.example.com EMAIL=admin@example.com \
-     WEBROOT=/var/www/certbot ./generate_certificate.sh --staging --dry-run
-```
-
-The staging CA is untrusted by browsers and has separate rate limits. The script stores staging certificates under a `-staging` name so they cannot overwrite production files.
-
-## 9.4 macOS: issue a certificate
-
-For a public domain, install Certbot with Homebrew:
-
-```bash
-brew install certbot
-```
-
-Then run the script with a webroot or standalone mode. Homebrew's paths differ between Apple Silicon and Intel; set the config directory explicitly if you do not use `/etc/letsencrypt`:
-
-```bash
-sudo CERTBOT_CONFIG_DIR=/opt/homebrew/etc/letsencrypt \
-  DOMAIN=stocks.example.com EMAIL=admin@example.com \
-  WEBROOT=/opt/homebrew/var/www/certbot \
-  ./generate_certificate.sh
-```
-
-For local development, mkcert is the right tool:
-
-```bash
-brew install mkcert
-mkcert -install
-mkcert -cert-file certs/local-dev.pem -key-file certs/local-dev-key.pem \
-  localhost 127.0.0.1 ::1 djangofinsim.local
-```
-
-`mkcert -install` adds a locally generated root CA to your login keychain. Browsers on this machine now trust certificates signed by that CA. No other machine does. That is exactly what you want for `https://localhost:8443/`; it is exactly what you must not deploy to a public server.
-
-macOS has no systemd timer. If you issue a public certificate on a Mac, schedule renewal with a launchd job or cron and reload Nginx:
-
-```cron
-17 3 * * * certbot renew --quiet --deploy-hook "brew services restart nginx"
-```
-
-For an internal demo, this is fine. For a public production site, a small Linux host is usually simpler and cheaper to operate.
-
-## 9.5 Windows: issue a certificate
-
-On Windows the practical public-certificate client is **win-acme** (`wacs.exe`). Download it from [win-acme.com](https://www.win-acme.com/) and run the interactive wizard once to understand the options, or use the companion batch file.
-
-IIS path:
-
-1. Install IIS and the site, with a physical root that answers HTTP on port 80.
-2. Open inbound TCP 80 and 443 in Windows Firewall.
-3. Run the script from an elevated Command Prompt:
-
-```bat
-generate_certificate.cmd
-```
-
-The batch file uses win-acme in `manual` target mode and writes PEM files:
-
-```bat
-wacs.exe --target manual --host stocks.example.com ^
-  --validation filesystem --webroot C:\inetpub\wwwroot ^
-  --accepttos --emailaddress admin@example.com ^
-  --store pemfiles --pemfilespath C:\certs\djangofinsim
-```
-
-Output files include a `*-chain.pem` (use as the full chain) and a `*-key.pem` (private key). If you want win-acme to install directly into IIS, switch to an IIS installation target; the PEM route is included because it also works with Nginx for Windows and with a reverse proxy.
-
-For local development:
-
-```bat
-mkcert -install
-mkcert -cert-file certs\local-dev.pem -key-file certs\local-dev-key.pem ^
-  localhost 127.0.0.1 ::1 djangofinsim.local
-```
-
-Set `MODE=mkcert` in the batch file's configuration block to use this branch.
-
-Win-acme can create a Scheduled Task for renewal. Test it with `--test` (staging) first, then verify that the task runs as an account with access to the webroot and the certificate output directory. After renewal, reload IIS or Nginx. A certificate that renews silently but is never loaded by the web server is still an outage.
-
-## 9.6 The companion scripts, line by line
-
-`generate_certificate.sh` is deliberately verbose. The interesting parts:
-
-**Strict mode.**
-
-```bash
-set -euo pipefail
-```
-
-Stop on errors, unset variables and failed pipelines. A certificate script that continues after a failed command can print "success" while leaving you with no certificate.
-
-**Two modes.**
-
-```bash
-MODE="${MODE:-letsencrypt}"
-case "$MODE" in
-  letsencrypt|le|prod|production) MODE="letsencrypt" ;;
-  mkcert|local|dev|development)   MODE="mkcert" ;;
-  *) die "Unknown mode '$MODE'." ;;
-esac
-```
-
-Environment variables make the script usable in automation; command-line flags make it usable by a human. Both are supported, and flags win because they are parsed after the defaults.
-
-**Preflight checks.** The script checks that `certbot` or `mkcert` exists, that `DOMAIN` and `EMAIL` look sane, that the webroot exists, and that DNS resolves. It does **not** install packages or edit Nginx. Those are deliberate boundaries: a certificate tool should not silently mutate your web server.
-
-**Idempotent issuance.** Certbot is called with `--keep-until-expiring`. A re-run with a valid certificate does nothing destructive. `--staging` uses a separate cert name. `--dry-run` tests without saving.
-
-**No secrets in logs.** The script does not use `set -x`, because a trace could print an email address or token in CI logs.
-
-**Clear output.** It prints the four files and the exact Nginx directives:
-
-```text
-Nginx: ssl_certificate /etc/letsencrypt/live/stocks.example.com/fullchain.pem;
-Nginx: ssl_certificate_key /etc/letsencrypt/live/stocks.example.com/privkey.pem;
-```
-
-`generate_certificate.cmd` follows the same shape for Windows: configuration block at the top, explicit checks, win-acme or mkcert branch, PEM output, and an optional OpenSSL summary. Batch has no `set -e`; each external command is followed by `if errorlevel 1`, and the script exits non-zero on failure.
-
-The scripts are **working solutions**, not skeletons. Read them, run `--help`, and try the failure paths (missing domain, missing tool, missing webroot). Error messages are part of the user interface.
-
-## 9.7 Install, reload and verify
-
-Point Nginx at the files:
-
-```nginx
-ssl_certificate     /etc/letsencrypt/live/stocks.example.com/fullchain.pem;
-ssl_certificate_key /etc/letsencrypt/live/stocks.example.com/privkey.pem;
-ssl_trusted_certificate /etc/letsencrypt/live/stocks.example.com/chain.pem;
-```
-
-Then:
+Test the config before reloading:
 
 ```bash
 sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-`nginx -t` checks syntax and that the files are readable. `reload` is graceful; `restart` drops connections. Reload is usually what you want after a certificate change.
+WhiteNoise serves collected static files from Gunicorn, so Nginx does not need a shared static directory. The optional `/static/` location only adds a cache header. If you prefer Nginx to serve files directly, set `STATIC_ROOT`, run `collectstatic`, and use `alias /srv/djangofinsim/staticfiles/;` with an appropriate `try_files`. Do not do both and wonder which one is serving the file.
 
-Verify from the outside:
+## 9.5 Docker
+
+The project includes a production `Dockerfile` and `docker-compose.prod.yml`:
 
 ```bash
-curl -I https://stocks.example.com/
-openssl s_client -connect stocks.example.com:443 \
-  -servername stocks.example.com -showcerts </dev/null
+cp .env.production.example .env.production
+# edit secrets, domain, allowed hosts
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml ps
+curl -i http://127.0.0.1:8000/healthz/
 ```
 
-Read the verification output. In some OpenSSL versions `s_client` exits 0 even when verification fails; use `-verify_return_error` or inspect the chain.
+The Dockerfile:
 
-Inspect the certificate:
+- uses `python:3.12-slim`;
+- creates a non-root `app` user;
+- installs requirements;
+- runs `collectstatic` at build time with a throwaway key;
+- exposes 8000;
+- has a health check that calls `/healthz/`;
+- runs `deploy/entrypoint.sh`, which applies migrations and then `exec`s Gunicorn.
 
-```bash
-openssl x509 -in fullchain.pem -noout -subject -issuer -dates
-openssl x509 -in fullchain.pem -noout -ext subjectAltName
+The web port is bound to `127.0.0.1:8000`, not `0.0.0.0`, so clients cannot bypass Nginx. Put Nginx on the host or in front of the Compose network.
+
+Two container cautions:
+
+- **Migrations at startup** are convenient for one instance and dangerous for several. With multiple replicas, run migrations once as a release job, then start the web replicas.
+- **The database volume is the only persistent state.** Back it up. Do not use `docker compose down -v` on a production host.
+
+## 9.6 Windows and macOS
+
+The stack is the same; the process supervisor changes.
+
+**Windows.** Gunicorn does not run on Windows. Use **Waitress**:
+
+```bat
+.venv\Scripts\waitress-serve.exe --listen=127.0.0.1:8000 config.wsgi:application
 ```
 
-Check that the private key matches:
+Keep it running with NSSM or Task Scheduler. Terminate TLS with IIS + ARR (reverse proxy) or Nginx for Windows. Bind only 80/443 publicly; keep 8000 on localhost. PostgreSQL runs as a Windows service.
+
+**macOS.** Gunicorn works. Use `launchd` for persistence (the deploy README includes a plist example) and Nginx from Homebrew for TLS. macOS is fine for a demo or internal deployment; a public production site is usually cheaper and easier to operate on Linux or a managed platform.
+
+**All three.** The application's environment variables, database schema, Gunicorn/WSGI entry point and certificate files are the same concepts. Only the service manager and TLS terminator differ.
+
+## 9.7 Challenge 1: obtain a signed certificate
+
+A **signed certificate** is a file that binds a public key to a domain name and is signed by a certificate authority (CA) the browser trusts. It is not enough to encrypt traffic; the signature is what makes the padlock meaningful. A self-signed certificate encrypts, but every browser shows a warning because no public CA vouches for it.
+
+There are two useful paths:
+
+| Path | Use it for | Trust |
+|---|---|---|
+| Let's Encrypt / ACME | A real public domain | Publicly trusted, free, 90-day certificates, renew automatically |
+| mkcert | Local development | Trusted only on machines where you installed the local CA |
+| Win-acme (Windows) | A real public domain on Windows/IIS | Publicly trusted (uses Let's Encrypt) |
+
+### Prerequisites for a public certificate
+
+1. A **domain** you control, for example `stocks.example.com`.
+2. A **DNS A/AAAA record** pointing to the server's public IP.
+3. Ports **80 and 443** open in the firewall and any cloud security group.
+4. Nginx (or IIS) able to serve `/.well-known/acme-challenge/` on port 80.
+5. A valid email address for expiry notices.
+
+Check DNS before requesting a certificate:
 
 ```bash
-openssl x509 -in fullchain.pem -pubkey -noout \
-  | openssl pkey -pubin -outform DER | openssl dgst -sha256
-openssl pkey -in privkey.pem -pubout -outform DER | openssl dgst -sha256
+dig +short stocks.example.com
+curl -I http://stocks.example.com/.well-known/acme-challenge/test
 ```
 
-The two hashes must be identical. If they differ, the certificate and key are from different pairs; Nginx will fail to start or the TLS handshake will fail.
+If DNS points elsewhere or port 80 is blocked, the challenge fails. No certificate tool can fix that.
 
-Browser checks:
-
-- the padlock is present;
-- the certificate viewer shows your domain in the SAN;
-- the issuer chain ends at a public root;
-- there are no mixed-content warnings;
-- `http://` redirects to `https://`.
-
-Use an external service (SSL Labs, `testssl.sh`) for a deeper review of protocols, ciphers, HSTS and chain issues.
-
-## 9.8 Renewal and monitoring
-
-A certificate is a subscription, not a one-off file.
-
-**Linux.** Certbot's package installs `certbot.timer` (or a cron job). Check:
+### Linux: Certbot with Nginx
 
 ```bash
-systemctl list-timers | grep certbot
+sudo apt update
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d stocks.example.com --email you@example.com --agree-tos --redirect
+```
+
+Certbot edits the Nginx configuration to add the certificate and HTTP→HTTPS redirect, then reloads Nginx. Test renewal:
+
+```bash
 sudo certbot renew --dry-run
+systemctl list-timers | grep certbot
 ```
 
-Add a deploy hook:
+The certificate lives under `/etc/letsencrypt/live/stocks.example.com/`:
+
+- `fullchain.pem` — leaf + intermediates, use for `ssl_certificate`;
+- `privkey.pem` — private key, keep secret;
+- `chain.pem` — intermediates, used for OCSP/stapling.
+
+If you prefer the webroot method (no Nginx plugin), use:
 
 ```bash
-# /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
-#!/bin/sh
-systemctl reload nginx
+sudo certbot certonly --webroot -w /var/www/certbot \
+  -d stocks.example.com --email you@example.com --agree-tos
 ```
+
+and reload Nginx in a deploy hook.
+
+### macOS: Certbot
+
+Homebrew can install Certbot:
 
 ```bash
-sudo chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+brew install certbot
+sudo certbot certonly --standalone -d stocks.example.com \
+  --email you@example.com --agree-tos
 ```
 
-**macOS.** Use a launchd job or cron, and reload Nginx in the same job. There is no systemd timer.
-
-**Windows.** Win-acme creates a Scheduled Task. Verify it runs as the right account and that the web server is reloaded afterward.
-
-**Monitoring.** Do not rely on renewal alone. Monitor:
-
-- certificate expiry (alert at 21, 14 and 7 days);
-- HTTPS availability from outside;
-- the HTTP→HTTPS redirect;
-- HSTS headers;
-- the TLS handshake from at least two networks.
-
-A simple expiry check:
+`--standalone` starts a temporary listener on port 80, so stop any other server on that port first. For a local development certificate, use mkcert instead:
 
 ```bash
-echo | openssl s_client -connect stocks.example.com:443 \
-  -servername stocks.example.com 2>/dev/null \
-  | openssl x509 -noout -enddate
+brew install mkcert
+mkcert -install
+mkcert -cert-file certs/localhost.pem -key-file certs/localhost-key.pem localhost 127.0.0.1 ::1
 ```
 
-Automate it and alert. A monitoring system that checks only "is the page up" may not notice that the certificate expired if the browser is lenient or the probe ignores TLS errors.
+Point Nginx at those files for local HTTPS. The browser trusts it only because mkcert installed its local root CA on this machine. Do not distribute that root CA or use these certificates on a public site.
 
-## 9.9 The challenge, troubleshooting and extensions
+### Windows: Win-acme
 
-**The challenge.** Obtain a signed certificate on each platform you can access: Linux with Certbot (webroot or standalone), macOS with mkcert for local development, Windows with win-acme or mkcert. Install the public certificate in Nginx or IIS, reload, and prove with `openssl s_client` that the served chain is valid. Then run a staging renewal with `--dry-run` and explain what would happen in production.
+[Win-acme](https://www.win-acme.com/) is a Windows ACME client. Download `wacs.exe` and run it as Administrator:
 
-**`certbot: command not found`** — install Certbot; the script intentionally does not. On macOS, check that `/opt/homebrew/bin` or `/usr/local/bin` is on `PATH` for the shell running `sudo`.
+```bat
+wacs.exe --target manual --host stocks.example.com ^
+  --emailaddress you@example.com --accepttos ^
+  --store pemfiles --pemfilespath C:\certs\djangofinsim
+```
 
-**`Challenge failed` / `Connection refused`** — port 80 is closed, DNS points elsewhere, another virtual host answers, or the webroot path is wrong. Test the challenge URL from outside before blaming Certbot.
+For IIS, use the interactive menu (`wacs.exe`) and choose the IIS site. Win-acme creates a scheduled task for renewal and can install the certificate into the Windows certificate store. Point IIS HTTPS binding or Nginx at the resulting PEM/PFX. Verify:
 
-**`too many certificates already issued`** — you hit a rate limit while testing. Use staging (`--staging`) and wait for the production window to reset. Do not loop retries.
+```bat
+openssl x509 -in C:\certs\djangofinsim\stocks.example.com-chain.pem -noout -subject -issuer -dates
+```
 
-**`nginx: [emerg] cannot load certificate`** — the path is wrong, permissions deny the Nginx user, or you pointed at `privkey.pem` in the `ssl_certificate` directive. Check `nginx -t` output and file modes.
+For local development on Windows, mkcert works too (install it with Chocolatey or Scoop):
 
-**Browser says "certificate not trusted" with mkcert** — the local CA is not installed on that machine. Run `mkcert -install` as your normal user; a root-installed CA and a user-installed CA can live in different trust stores.
+```bat
+mkcert -install
+mkcert -cert-file certs\localhost.pem -key-file certs\localhost-key.pem localhost 127.0.0.1
+```
 
-**The certificate renewed but the browser shows the old one** — the web server was not reloaded, or it is serving a different certificate (another server block, another process, another host). Check `openssl s_client` against the exact hostname.
+### Install and verify
 
-**Mixed content warnings** — the page is HTTPS but some asset URLs are `http://`. Fix the URLs or use protocol-relative/relative links; do not weaken the browser.
+After obtaining the certificate, update Nginx:
 
-**Extend it.** Add a DNS-01 workflow for a wildcard certificate. Add multiple SANs. Add an ACME client in Python (`acme`/`certbot` libraries) and explain why a battle-tested client is usually better. Add a renewal hook that reloads Gunicorn and Nginx. Add certificate-expiry monitoring with Prometheus and Alertmanager. Add a local HTTPS reverse proxy with `mkcert` and a `.local` hostname. Add a CI job that lints the scripts with ShellCheck. Add a Windows test using `certutil` and a Linux test using `openssl verify`.
+```nginx
+ssl_certificate     /etc/letsencrypt/live/stocks.example.com/fullchain.pem;
+ssl_certificate_key /etc/letsencrypt/live/stocks.example.com/privkey.pem;
+```
 
-> **No skeleton for this section.** Certificates are operational state, not application code. The working solution is the two scripts and their README; there is nothing to scaffold. Copy them into your deployment repository, fill in the variables, and keep the private keys out of version control.
+Then:
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+curl -I https://stocks.example.com/
+openssl s_client -connect stocks.example.com:443 -servername stocks.example.com </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates
+```
+
+The `curl` should return 200 or a login redirect over HTTPS, not a certificate error. The `openssl` output should show your domain as the subject and a public CA as the issuer.
+
+The working certificate scripts and a deeper troubleshooting walkthrough are in Section 10. That section's `generate_certificate.sh` supports Let's Encrypt and mkcert modes, and its Windows `.cmd` wraps Win-acme.
+
+## 9.8 Health checks, static files and backups
+
+**Health check.** `/healthz/` runs `SELECT 1` and returns 200 JSON when the database is reachable, 503 otherwise. It must not reveal exception details or require login. Use it from Docker, systemd, a load balancer and an external uptime monitor.
+
+**Static files.** `collectstatic` gathers app and project static files into `STATIC_ROOT`. WhiteNoise serves them with cache-friendly headers. Run it on every deploy after pulling code. If Nginx serves them instead, make sure the path and permissions are correct after each release.
+
+**Backups.** Back up PostgreSQL with `pg_dump`, not the SQLite demo file:
+
+```bash
+pg_dump --format=custom --no-owner \
+  --file="/var/backups/djangofinsim-$(date +%F).dump" "$DATABASE_URL"
+```
+
+Retain more than one day, store off-host, encrypt, and **test a restore**. A backup that has never been restored is a hope, not a backup. Back up the environment file and certificate private keys separately in a secret manager; do not put them in the same bucket as the database dump.
+
+**Logs.** Django logs to stdout; Nginx has its own access/error logs. Collect them centrally if you run more than one host. Never log secrets or full request bodies containing passwords.
+
+## 9.9 Security checklist and go-live
+
+Before the first public request:
+
+- [ ] `DJANGO_DEBUG=0`, unique `DJANGO_SECRET_KEY`, strong database password.
+- [ ] `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` contain only the real hostnames.
+- [ ] HTTPS works, HTTP redirects to HTTPS, and HSTS has been tested at a short max-age first.
+- [ ] Secure cookies are on; `SECURE_PROXY_SSL_HEADER` is set and only trusted from the proxy.
+- [ ] Admin is protected; staff accounts use strong passwords and ideally 2FA at the proxy or SSO layer.
+- [ ] `/healthz/` is monitored and `/admin/` is not exposed more widely than necessary.
+- [ ] Static files load with `DEBUG=False`; 404 and 500 pages are branded, not tracebacks.
+- [ ] Backups run and a restore has been tested.
+- [ ] Certificate renewal is scheduled and monitored (an expiry is an outage).
+- [ ] Rate limits exist for login and expensive endpoints. Django itself has no rate limiter; use Nginx `limit_req`, a WAF, or a package such as `django-axes`.
+- [ ] Dependencies are pinned and scanned for vulnerabilities.
+- [ ] There is a rollback plan: previous release, database migration reversibility, certificate fallback.
+
+Run:
+
+```bash
+USE_SQLITE=1 python manage.py check
+USE_SQLITE=1 python manage.py test
+python manage.py check --deploy
+```
+
+`check --deploy` is a starting point, not a certificate of security. It cannot see your DNS, firewall, Nginx configuration or backup policy.
+
+## 9.10 Troubleshooting and extensions
+
+**502 Bad Gateway from Nginx** — Gunicorn is down, bound to the wrong address, or timed out. Check `systemctl status djangofinsim`, `journalctl -u djangofinsim`, and `curl http://127.0.0.1:8000/healthz/`.
+
+**Static files are unstyled in production** — you did not run `collectstatic`, or `STATIC_ROOT`/WhiteNoise is misconfigured. Check `python manage.py findstatic css/styles.css --verbosity 2`.
+
+**CSRF verification failed after deployment** — `CSRF_TRUSTED_ORIGINS` is missing the HTTPS origin, or the proxy is not forwarding `Host`/`X-Forwarded-Proto` correctly.
+
+**Redirect loop** — `SECURE_SSL_REDIRECT` is on and Django does not know the request is HTTPS. Set `SECURE_PROXY_SSL_HEADER` and the proxy header; do not turn off HTTPS.
+
+**Certificate renews but the browser shows the old one** — Nginx was not reloaded after renewal, or the `ssl_certificate` path points at a different file. Check the deploy hook and `openssl s_client`.
+
+**Database connection exhaustion** — `CONN_MAX_AGE` keeps connections alive; with many Gunicorn workers this can exceed PostgreSQL's limit. Use a pooler (PgBouncer) or tune the limits.
+
+**Extend it.** Add a CI pipeline that runs tests and `check --deploy` on every push. Add a staging environment with a staging certificate. Add Sentry or another error tracker. Add structured JSON logs. Add PgBouncer. Add a CDN for static files. Add a status page. Add a blue/green or rolling deployment. Add an infrastructure-as-code definition (Terraform, Ansible) so the server is reproducible.

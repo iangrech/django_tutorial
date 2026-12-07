@@ -1,4 +1,4 @@
-"""WSGI entry point (used by gunicorn in Section 8)."""
+"""WSGI entry point (used by gunicorn in Section 9)."""
 import os
 
 from django.core.wsgi import get_wsgi_application

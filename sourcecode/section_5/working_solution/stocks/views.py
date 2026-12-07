@@ -1,70 +1,84 @@
-"""HTML views and the PNG chart endpoint for stock pages."""
-
+"""Language-prefixed HTML views for the locale tutorial."""
+from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import translation
+from django.utils.translation import gettext as _
 
+from .forms import LocalePreferenceForm
 from .models import Ticker
-from .services.charts import (
-    PERIODS,
-    normalise_period,
-    period_choices,
-    period_start,
-    render_price_chart,
+from .services.formatting import (
+    currency_for,
+    preference_for,
+    price_row,
 )
 
 
 @login_required
-def stock_list(request):
-    """Dashboard showing every tracked ticker and its latest price."""
-
+def dashboard(request):
+    preference = preference_for(request.user)
     rows = []
     for ticker in Ticker.objects.all():
         latest = ticker.prices.first()
         rows.append(
             {
                 "ticker": ticker,
-                "latest": latest,
-                "snapshot_count": ticker.prices.count(),
+                "latest": price_row(latest, preference) if latest else None,
             }
         )
-    return render(request, "stocks/stock_list.html", {"stock_rows": rows})
-
-
-@login_required
-def stock_detail(request, symbol):
-    """Price history page with range controls, chart, and a data table."""
-
-    ticker = get_object_or_404(Ticker, symbol__iexact=symbol)
-    period = normalise_period(request.GET.get("period"))
-    snapshots = list(
-        ticker.prices.filter(observed_at__gte=period_start(period)).order_by(
-            "-observed_at"
-        )
+    return render(
+        request,
+        "stocks/dashboard.html",
+        {
+            "rows": rows,
+            "preference": preference,
+            "region_label": preference.get_region_display(),
+            "currency": currency_for(preference.region),
+        },
     )
-    context = {
-        "ticker": ticker,
-        "period": period,
-        "period_label": PERIODS[period]["label"],
-        "period_choices": period_choices(period),
-        "snapshots": snapshots,
-        "has_data": bool(snapshots),
-        "latest": snapshots[0] if snapshots else None,
-    }
-    return render(request, "stocks/stock_detail.html", context)
 
 
 @login_required
-def chart_png(request, symbol):
-    """Render the selected price range as a server-generated PNG."""
-
+def ticker_detail(request, symbol):
     ticker = get_object_or_404(Ticker, symbol__iexact=symbol)
-    period = normalise_period(request.GET.get("period"))
-    snapshots = ticker.prices.filter(
-        observed_at__gte=period_start(period)
-    ).order_by("observed_at")
+    preference = preference_for(request.user)
+    snapshots = [price_row(snapshot, preference) for snapshot in ticker.prices.all()[:30]]
+    return render(
+        request,
+        "stocks/detail.html",
+        {
+            "ticker": ticker,
+            "preference": preference,
+            "snapshots": snapshots,
+            "region_label": preference.get_region_display(),
+            "currency": currency_for(preference.region),
+        },
+    )
 
-    buffer = render_price_chart(ticker.symbol, snapshots, period=period)
-    response = HttpResponse(buffer.getvalue(), content_type="image/png")
-    response["Cache-Control"] = "no-store, max-age=0"
-    return response
+
+@login_required
+def preferences(request):
+    preference = preference_for(request.user)
+    if request.method == "POST":
+        form = LocalePreferenceForm(request.POST, instance=preference)
+        if form.is_valid():
+            form.save()
+            language = form.cleaned_data["language"]
+            translation.activate(language)
+            response = redirect(f"/{language}/")
+            response.set_cookie(settings.LANGUAGE_COOKIE_NAME, language)
+            messages.success(request, _("Preferences saved."))
+            return response
+        messages.error(request, _("Please correct the highlighted fields."))
+    else:
+        form = LocalePreferenceForm(
+            instance=preference,
+            initial={"language": translation.get_language() or "en"},
+        )
+    return render(
+        request,
+        "stocks/preferences.html",
+        {"form": form, "preference": preference},
+    )
+
