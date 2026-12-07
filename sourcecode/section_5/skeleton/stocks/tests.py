@@ -1,63 +1,37 @@
-"""Section 5 skeleton smoke tests (not the challenge solution).
-
-TODO (learning exercise): add tests for:
-
-- the PNG response and ``image/png`` content type;
-- a 404 response for an unknown ticker;
-- the four range controls and chart image on the detail page;
-- the no-data page state;
-- the ``seed_demo_data`` management command.
-
-The smoke tests below prove the scaffold boots and its routes render. They will
-need updating when you implement the chart challenge.
-"""
-
-from io import StringIO
+"""Smoke tests for the Section 5 skeleton."""
+from datetime import datetime, timezone as dt_timezone
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
-from django.test import TestCase
-from django.urls import reverse
-from django.utils import timezone
+from django.test import TestCase, override_settings
 
 from .models import PriceSnapshot, Ticker
 
+User = get_user_model()
+PASSWORD = "Skeleton-Pass-9842"
 
-class ScaffoldSmokeTests(TestCase):
+
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class SkeletonSmokeTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = get_user_model().objects.create_user(
-            username="scaffold",
-            password="correct-horse-battery",
-        )
+        cls.user = User.objects.create_user(username="reader", password=PASSWORD)
         cls.ticker = Ticker.objects.create(symbol="AAPL", name="Apple Inc.")
         PriceSnapshot.objects.create(
             ticker=cls.ticker,
-            price="190.25",
-            observed_at=timezone.now(),
+            price_usd=Decimal("100.00"),
+            observed_at=datetime(2026, 12, 7, 16, 0, tzinfo=dt_timezone.utc),
             source="test",
         )
 
-    def setUp(self):
+    def test_dashboard_renders_for_logged_in_user(self):
         self.client.force_login(self.user)
-
-    def test_dashboard_and_detail_pages_render(self):
-        response = self.client.get(reverse("stock_list"))
+        response = self.client.get("/en/")
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "AAPL")
 
-        response = self.client.get(reverse("stock_detail", args=["AAPL"]))
+    def test_italian_url_is_reachable_but_untranslated(self):
+        self.client.force_login(self.user)
+        response = self.client.get("/it/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Chart TODO")
-        self.assertContains(response, "Last week")
-
-    def test_chart_endpoint_is_a_scaffold_until_implemented(self):
-        response = self.client.get(reverse("chart_png", args=["AAPL"]))
-        self.assertEqual(response.status_code, 501)
-        self.assertContains(response, "Implement render_price_chart", status_code=501)
-        self.assertEqual(response["Content-Type"], "text/plain")
-
-    def test_seed_demo_data_command_runs(self):
-        out = StringIO()
-        call_command("seed_demo_data", days=7, stdout=out)
-        self.assertEqual(Ticker.objects.count(), 5)
-        self.assertIn("Demo data ready", out.getvalue())
+        self.assertContains(response, "AAPL")

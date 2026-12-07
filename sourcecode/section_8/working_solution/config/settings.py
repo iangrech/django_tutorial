@@ -1,79 +1,55 @@
 """
-Production-oriented Django settings for the Section 8 DjangoFinSim deployment.
+Django settings for the Section 8 DjangoFinSim project.
 
-Design goals
-------------
-* DEBUG is off unless explicitly enabled.
-* In production (DEBUG=0 and USE_SQLITE unset) a real DJANGO_SECRET_KEY is
-  mandatory - the process refuses to start without one.
-* Everything that differs between machines comes from environment variables.
-* USE_SQLITE=1 remains available for tests and local demos.
+The project is intentionally environment driven: the same code runs against
+SQLite for tests/demos and PostgreSQL for the normal local setup.
 
-For local development create ``.env`` from ``.env.example``. For a real server
-use ``.env.production.example`` and see ``deploy/README.md``.
+Quick start (no PostgreSQL needed):
+    USE_SQLITE=1 python manage.py migrate
+    USE_SQLITE=1 python manage.py seed_demo_data --with-demo-user
+
+See README.md for the PostgreSQL and Google Maps setup.
 """
 from pathlib import Path
 import os
 
-from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# A .env file is convenient locally; in production prefer real environment
-# variables or a systemd EnvironmentFile.
+# Load a local .env file when present. Real environment variables always win,
+# which is what production platforms expect.
 load_dotenv(BASE_DIR / ".env")
 
 
 def env_bool(name: str, default: bool = False) -> bool:
+    """Read a boolean such as USE_SQLITE=1 or DJANGO_DEBUG=true."""
     value = os.environ.get(name)
     if value is None:
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-def env_int(name: str, default: int) -> int:
-    try:
-        return int(os.environ.get(name, str(default)))
-    except ValueError as exc:
-        raise ImproperlyConfigured(f"{name} must be an integer") from exc
-
-
 def env_list(name: str, default: str = "") -> list[str]:
+    """Read a comma-separated environment variable into a clean list."""
     raw = os.environ.get(name, default)
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
 # ---------------------------------------------------------------------------
-# Environment and secrets
+# Core settings
 # ---------------------------------------------------------------------------
-USE_SQLITE = env_bool("USE_SQLITE", False)
-DEBUG = env_bool("DJANGO_DEBUG", False)
+# This is a tutorial development key. Never reuse it in production; Section 9
+# shows how to require a real DJANGO_SECRET_KEY when DEBUG is off.
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    "django-insecure-section7-dev-only-change-me",
+)
+DEBUG = env_bool("DJANGO_DEBUG", True)
+ALLOWED_HOSTS = env_list(
+    "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver"
+)
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
-if not SECRET_KEY:
-    if DEBUG or USE_SQLITE:
-        # Safe only for tests/demos. Never reaches a real deployment.
-        SECRET_KEY = "django-insecure-section8-tests-only-not-for-production"
-    else:
-        raise ImproperlyConfigured(
-            "DJANGO_SECRET_KEY is required when DEBUG=0. Generate one with:\n"
-            "  python -c \"import secrets; print(secrets.token_urlsafe(64))\"\n"
-            "and put it in the environment or .env file."
-        )
-
-# Public hostnames. Keep this tight in production; wildcards are risky.
-_allowed_hosts = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
-if DEBUG or USE_SQLITE:
-    # Django's test client and runserver use these names.
-    _allowed_hosts += ["testserver"]
-ALLOWED_HOSTS = list(dict.fromkeys(_allowed_hosts))
-
-CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
-
-# ---------------------------------------------------------------------------
-# Applications and middleware
-# ---------------------------------------------------------------------------
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -91,9 +67,6 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    # WhiteNoise serves collected static files directly from gunicorn, so no
-    # separate Nginx static root is required (Nginx can still front gunicorn).
-    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -124,8 +97,10 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # ---------------------------------------------------------------------------
-# Database: PostgreSQL in production, SQLite for tests/demos
+# Database: PostgreSQL by default, SQLite for tests/demos
 # ---------------------------------------------------------------------------
+USE_SQLITE = env_bool("USE_SQLITE", False)
+
 if USE_SQLITE:
     DATABASES = {
         "default": {
@@ -139,16 +114,12 @@ else:
             "ENGINE": "django.db.backends.postgresql",
             "NAME": os.environ.get("POSTGRES_DB", "djangofinsim"),
             "USER": os.environ.get("POSTGRES_USER", "djangofinsim"),
-            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "djangofinsim"),
             "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-            "CONN_MAX_AGE": env_int("POSTGRES_CONN_MAX_AGE", 60),
-            "OPTIONS": {},
+            "CONN_MAX_AGE": 60,
         }
     }
-    _sslmode = os.environ.get("POSTGRES_SSLMODE", "").strip()
-    if _sslmode:
-        DATABASES["default"]["OPTIONS"]["sslmode"] = _sslmode
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -164,56 +135,16 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-# ---------------------------------------------------------------------------
-# Static files (WhiteNoise)
-# ---------------------------------------------------------------------------
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
-    },
-}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ---------------------------------------------------------------------------
-# Authentication
+# Authentication routes
 # ---------------------------------------------------------------------------
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "stocks:home"
 LOGOUT_REDIRECT_URL = "login"
-
-# ---------------------------------------------------------------------------
-# Security
-# ---------------------------------------------------------------------------
-# Nginx (or another TLS proxy) sends X-Forwarded-Proto. Set to 0 only if the
-# app itself terminates TLS.
-if env_bool("DJANGO_TRUST_PROXY_HEADERS", True):
-    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-
-# Default on for production, off for SQLite demos/tests (HTTP/secure cookies).
-_secure_cookies_default = not DEBUG and not USE_SQLITE
-SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", _secure_cookies_default)
-# Health checks arrive over plain HTTP from localhost (Docker/systemd) and must
-# not be redirected to HTTPS. The endpoint exposes no sensitive data.
-SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]
-SESSION_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", _secure_cookies_default)
-CSRF_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", _secure_cookies_default)
-SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = "Lax"
-CSRF_COOKIE_SAMESITE = "Lax"
-
-SECURE_HSTS_SECONDS = env_int(
-    "DJANGO_HSTS_SECONDS", 31536000 if _secure_cookies_default else 0
-)
-SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool(
-    "DJANGO_HSTS_INCLUDE_SUBDOMAINS", _secure_cookies_default
-)
-SECURE_HSTS_PRELOAD = env_bool("DJANGO_HSTS_PRELOAD", False)
-SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_REFERRER_POLICY = "same-origin"
-X_FRAME_OPTIONS = "DENY"
 
 # ---------------------------------------------------------------------------
 # Django REST Framework + OpenAPI schema
@@ -238,34 +169,8 @@ SPECTACULAR_SETTINGS = {
 }
 
 # ---------------------------------------------------------------------------
-# Google Maps (Section 7 feature carried into production)
+# Google Maps
 # ---------------------------------------------------------------------------
+# Put the key in .env (never in source control). Without a key the detail page
+# falls back to an OpenStreetMap iframe, so the project still works offline.
 GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "")
-
-# ---------------------------------------------------------------------------
-# Logging: write to stdout/stderr so systemd, Docker and journald collect it.
-# ---------------------------------------------------------------------------
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "verbose": {
-            "format": "{levelname} {asctime} {name} {process:d} {message}",
-            "style": "{",
-        }
-    },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": "verbose",
-        }
-    },
-    "root": {"handlers": ["console"], "level": "INFO"},
-    "loggers": {
-        "django.request": {
-            "handlers": ["console"],
-            "level": "WARNING",
-            "propagate": False,
-        }
-    },
-}

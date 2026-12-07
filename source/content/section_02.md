@@ -41,7 +41,7 @@ HTTP also has **status codes**. The useful subset:
 | 403 | Forbidden | Logged in, but not allowed |
 | 404 | Not Found | No such ticker or page |
 | 405 | Method Not Allowed | A GET on a POST-only endpoint |
-| 429 | Too Many Requests | Rate limit exceeded (Section 8) |
+| 429 | Too Many Requests | Rate limit exceeded (Section 9) |
 | 500 | Server Error | A bug or an unhandled dependency failure |
 
 A well-behaved API uses these codes instead of returning `200 OK` with an error message buried in the body. Clients, proxies and monitoring tools all understand status codes.

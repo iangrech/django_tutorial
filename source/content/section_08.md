@@ -1,415 +1,280 @@
-# Section 8 — Open to the World: Deploying on a Public Webserver
+# Section 8 — The Atlas: Putting Headquarters on a Map
 
-> **The brief.** Take the observatory out of `runserver` and put it on the public internet. Run Django behind Gunicorn, put Nginx in front for TLS, serve static files, use PostgreSQL, keep secrets out of code, add health checks and backups, and obtain a signed certificate on Linux, macOS and Windows.
+> **The brief.** When a visitor opens a stock, show the company's head office on a Google Map with a pin at its coordinates. Store the address and coordinates with the ticker. Make the page work even when no map API key is configured.
 
-Up to now the site has been a well-kept secret on `127.0.0.1`. A public deployment is not one command; it is a set of promises: the process restarts, the database survives a reboot, the certificate renews, static files load, secrets are not in Git, and an error page does not reveal the source code. This section walks through the production shape and gives you the artefacts to reproduce it. The certificate challenge is developed in depth in Section 9.
+A price is a number. A location is a story. The head office tells you where the company is anchored, which regulator and timezone apply, and what the commute looks like. This section adds geospatial data to the model, renders a map, and treats the map key as the secret it is.
 
-![Figure 13 — The public route: browser → TLS → Nginx → Gunicorn → Django → PostgreSQL.](images/fig11_deploy.png)
+![Figure 14 — The stock page with a head-office pin and address card.](images/fig10_map.png)
 
-*Figure 13 — The public route: browser → TLS → Nginx → Gunicorn → Django → PostgreSQL.*
+*Figure 14 — The stock page with a head-office pin and address card.*
 
-## 8.1 What changes when the site is public
+## 8.1 What maps need
 
-`runserver` is a development server. It is single-process-ish, reloads on change, serves static files itself, is not hardened, and prints tracebacks. None of that belongs on the internet.
+To put a pin on a map you need three things:
 
-| Concern | Development | Production |
-|---|---|---|
-| App server | `manage.py runserver` | Gunicorn (Linux/macOS) or Waitress (Windows) |
-| Reverse proxy | none | Nginx (TLS, buffering, static caching) |
-| Database | SQLite or local Postgres | Managed or dedicated PostgreSQL |
-| Static files | Django dev server | WhiteNoise or Nginx |
-| Debug | `True` | `False` |
-| Secrets | hard-coded dev key | environment/secret manager |
-| HTTPS | optional | required |
-| Process supervision | your terminal | systemd, Docker, launchd, Windows Service |
-| Logs | terminal | journald, Docker logs, files, aggregator |
-| Backups | none | automated, tested restore |
-| Health check | none | `/healthz/` |
+1. **Coordinates** — latitude and longitude. A pin is a point, not an address.
+2. **A map provider** — Google Maps, OpenStreetMap, Mapbox, Apple MapKit and others.
+3. **A client-side key or a server-side proxy** — Google Maps JavaScript API requires a key; OpenStreetMap tiles generally do not.
 
-The application code barely changes. The environment, process model and perimeter change completely.
+Addresses and coordinates are different kinds of data. An address is human-readable and may change; a coordinate is a precise point (within the accuracy of the geocoder). Store both. The address is what you show; the coordinates are what you plot. Do not geocode on every page view: it costs money, adds latency, and produces a different point if the provider's data changes. Geocode once, review it, store it.
 
-## 8.2 Settings from the environment
+Google Maps has two relevant products:
 
-The Section 8 project makes `DEBUG` off by default and refuses to start without a real secret outside a demo:
+- **Maps JavaScript API** — an interactive map rendered by JavaScript in the browser. It supports markers, info windows, gestures and custom styling. This is what the tutorial uses when a key is present.
+- **Maps Embed API / Static Maps API** — an iframe URL or a static image. Simpler, but less interactive and still typically keyed/billed.
+
+The fallback in the working solution is an OpenStreetMap embed. It is not a Google Map, and the page says so. That honesty is important: a map that silently changes provider can mislead a user about coverage, data and terms.
+
+## 8.2 Add headquarters fields to the model
+
+The migration `0002_ticker_hq_location.py` adds four fields:
 
 ```python
-USE_SQLITE = env_bool("USE_SQLITE", False)
-DEBUG = env_bool("DJANGO_DEBUG", False)
+class Ticker(models.Model):
+    symbol = models.CharField(max_length=12, unique=True)
+    name = models.CharField(max_length=120)
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
-if not SECRET_KEY:
-    if DEBUG or USE_SQLITE:
-        SECRET_KEY = "django-insecure-section8-tests-only-not-for-production"
-    else:
-        raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when DEBUG=0.")
+    hq_name = models.CharField(max_length=160, blank=True)
+    hq_address = models.CharField(max_length=255, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 ```
 
-Host and proxy settings are explicit:
+Why `Decimal` rather than `FloatField`? Latitude and longitude are not money, but decimal storage gives you exact round-tripping and predictable display. A six-decimal longitude is precise to roughly 10 centimetres at the equator; that is plenty for a headquarters. `max_digits=9, decimal_places=6` allows values from -999.999999 to 999.999999, which comfortably covers -180 to 180 and -90 to 90. Validation at the application boundary is still needed:
 
 ```python
-ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
-CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+def clean(self):
+    if self.latitude is not None and not -90 <= self.latitude <= 90:
+        raise ValidationError({"latitude": "Latitude must be between -90 and 90."})
+    if self.longitude is not None and not -180 <= self.longitude <= 180:
+        raise ValidationError({"longitude": "Longitude must be between -180 and 180."})
 ```
 
-A reverse proxy terminates TLS and forwards HTTP to Gunicorn. Without `SECURE_PROXY_SSL_HEADER`, Django sees the request as HTTP and may redirect forever or refuse secure cookies. The `X-Forwarded-Proto` header must be set by **your** proxy, and the app must not be directly reachable from the internet, or a client can spoof it.
+Model `clean()` is not called automatically by `save()`. Call `full_clean()` in forms, admin or a data import, or implement database check constraints. Add the constraint in a migration if the data must be valid at the database level.
 
-Generate a secret:
+A helper property keeps templates readable:
 
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(64))"
+```python
+@property
+def has_hq_location(self):
+    return self.latitude is not None and self.longitude is not None
 ```
 
-Put it in `/etc/djangofinsim/djangofinsim.env` with mode `600`, or in a secret manager. Do not email it, paste it into a ticket, or commit `.env.production`.
+The seed command fills five real head offices:
 
-## 8.3 Gunicorn: the application server
-
-Gunicorn is a pre-fork WSGI server. It starts worker processes and a master process that supervises them:
-
-```bash
-gunicorn config.wsgi:application \
-  --bind 127.0.0.1:8000 \
-  --workers 3 \
-  --timeout 60 \
-  --access-logfile - \
-  --error-logfile -
-```
-
-Rules of thumb:
-
-- **Workers:** start with `2 × CPU cores + 1`, then measure. Each worker is a separate Python process with its own memory. A chart-heavy page uses more memory than a JSON endpoint.
-- **Timeout:** 60 seconds is generous for this app. Do not set it so low that a slow email or database query is killed mid-request.
-- **Bind:** bind to `127.0.0.1` when Nginx is on the same host. Bind to `0.0.0.0` only inside a container network, never directly to the public internet.
-- **Logs:** stdout/stderr, so systemd/journald or Docker collects them. Do not write application logs to a file inside the container.
-- **Reload:** `SIGHUP` gracefully reloads workers. `systemctl reload djangofinsim` or `kill -HUP <master>`.
-
-Gunicorn is not a process supervisor. If it dies, something must restart it. That is systemd's job on Linux, Docker's restart policy in a container, launchd on macOS, and a Windows service wrapper on Windows.
-
-The provided `deploy/djangofinsim.service`:
-
-```ini
-[Unit]
-Description=DjangoFinSim Django app (gunicorn)
-After=network.target postgresql.service
-
-[Service]
-Type=simple
-User=djangofinsim
-Group=www-data
-WorkingDirectory=/srv/djangofinsim
-EnvironmentFile=/etc/djangofinsim/djangofinsim.env
-ExecStart=/srv/djangofinsim/.venv/bin/gunicorn config.wsgi:application \
-    --bind 127.0.0.1:8000 --workers 3 --timeout 60 \
-    --access-logfile - --error-logfile -
-ExecReload=/bin/kill -s HUP $MAINPID
-Restart=on-failure
-RestartSec=5
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Install it:
-
-```bash
-sudo cp deploy/djangofinsim.service /etc/systemd/system/djangofinsim.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now djangofinsim
-sudo systemctl status djangofinsim
-journalctl -u djangofinsim -f
-```
-
-`PrivateTmp=true` gives the service a private `/tmp`, which is good for isolation but means Matplotlib's cache directory must be writable inside that namespace. The chart service sets `MPLCONFIGDIR` to a temporary directory, so it is. If you add file uploads or a local cache, give the service a proper `StateDirectory` or a writable path.
-
-## 8.4 Nginx: TLS, headers and static files
-
-Nginx faces the internet on 80 and 443. It terminates TLS, redirects HTTP, proxies to Gunicorn, and can add security headers.
-
-The provided configuration has two server blocks:
-
-```nginx
-upstream djangofinsim_app {
-    server 127.0.0.1:8000;
-    keepalive 16;
-}
-
-server {
-    listen 80;
-    listen [::]:80;
-    server_name djangofinsim.example.com;
-
-    location /.well-known/acme-challenge/ {
-        root /var/www/certbot;
-        default_type "text/plain";
-    }
-
-    location / {
-        return 301 https://$host$request_uri;
-    }
-}
-
-server {
-    listen 443 ssl http2;
-    server_name djangofinsim.example.com;
-
-    ssl_certificate     /etc/letsencrypt/live/djangofinsim.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/djangofinsim.example.com/privkey.pem;
-
-    location / {
-        proxy_pass http://djangofinsim_app;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 60s;
-    }
-}
-```
-
-Key details:
-
-- **Port 80 stays open** for ACME HTTP-01 challenges and the redirect. Do not close it just because the site is HTTPS-only; certificate renewal needs it unless you use DNS-01.
-- **`X-Forwarded-Proto $scheme`** tells Django whether the original request was HTTP or HTTPS. This is what pairs with `SECURE_PROXY_SSL_HEADER`.
-- **`Host $host`** preserves the hostname so `ALLOWED_HOSTS` and absolute URLs work.
-- **`X-Forwarded-For`** preserves the client address for logs and rate limiting. Trust it only from a proxy you control.
-- **`ssl_certificate`** points at `fullchain.pem` (leaf plus intermediates), not the leaf alone. A missing intermediate causes trust errors on some clients.
-- **TLS 1.2/1.3 only.** Older protocols are deprecated. Let the library choose modern ciphers; `ssl_prefer_server_ciphers off` is appropriate for TLS 1.3.
-- **HSTS** is set by Nginx in the example and can also be set by Django. Enable it in one place to avoid conflicting values. Start with a short max-age while testing.
-
-Test the config before reloading:
-
-```bash
-sudo nginx -t
-sudo systemctl reload nginx
-```
-
-WhiteNoise serves collected static files from Gunicorn, so Nginx does not need a shared static directory. The optional `/static/` location only adds a cache header. If you prefer Nginx to serve files directly, set `STATIC_ROOT`, run `collectstatic`, and use `alias /srv/djangofinsim/staticfiles/;` with an appropriate `try_files`. Do not do both and wonder which one is serving the file.
-
-## 8.5 Docker
-
-The project includes a production `Dockerfile` and `docker-compose.prod.yml`:
-
-```bash
-cp .env.production.example .env.production
-# edit secrets, domain, allowed hosts
-docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml ps
-curl -i http://127.0.0.1:8000/healthz/
-```
-
-The Dockerfile:
-
-- uses `python:3.12-slim`;
-- creates a non-root `app` user;
-- installs requirements;
-- runs `collectstatic` at build time with a throwaway key;
-- exposes 8000;
-- has a health check that calls `/healthz/`;
-- runs `deploy/entrypoint.sh`, which applies migrations and then `exec`s Gunicorn.
-
-The web port is bound to `127.0.0.1:8000`, not `0.0.0.0`, so clients cannot bypass Nginx. Put Nginx on the host or in front of the Compose network.
-
-Two container cautions:
-
-- **Migrations at startup** are convenient for one instance and dangerous for several. With multiple replicas, run migrations once as a release job, then start the web replicas.
-- **The database volume is the only persistent state.** Back it up. Do not use `docker compose down -v` on a production host.
-
-## 8.6 Windows and macOS
-
-The stack is the same; the process supervisor changes.
-
-**Windows.** Gunicorn does not run on Windows. Use **Waitress**:
-
-```bat
-.venv\Scripts\waitress-serve.exe --listen=127.0.0.1:8000 config.wsgi:application
-```
-
-Keep it running with NSSM or Task Scheduler. Terminate TLS with IIS + ARR (reverse proxy) or Nginx for Windows. Bind only 80/443 publicly; keep 8000 on localhost. PostgreSQL runs as a Windows service.
-
-**macOS.** Gunicorn works. Use `launchd` for persistence (the deploy README includes a plist example) and Nginx from Homebrew for TLS. macOS is fine for a demo or internal deployment; a public production site is usually cheaper and easier to operate on Linux or a managed platform.
-
-**All three.** The application's environment variables, database schema, Gunicorn/WSGI entry point and certificate files are the same concepts. Only the service manager and TLS terminator differ.
-
-## 8.7 Challenge 1: obtain a signed certificate
-
-A **signed certificate** is a file that binds a public key to a domain name and is signed by a certificate authority (CA) the browser trusts. It is not enough to encrypt traffic; the signature is what makes the padlock meaningful. A self-signed certificate encrypts, but every browser shows a warning because no public CA vouches for it.
-
-There are two useful paths:
-
-| Path | Use it for | Trust |
+| Ticker | Headquarters | Coordinates |
 |---|---|---|
-| Let's Encrypt / ACME | A real public domain | Publicly trusted, free, 90-day certificates, renew automatically |
-| mkcert | Local development | Trusted only on machines where you installed the local CA |
-| Win-acme (Windows) | A real public domain on Windows/IIS | Publicly trusted (uses Let's Encrypt) |
-
-### Prerequisites for a public certificate
-
-1. A **domain** you control, for example `stocks.example.com`.
-2. A **DNS A/AAAA record** pointing to the server's public IP.
-3. Ports **80 and 443** open in the firewall and any cloud security group.
-4. Nginx (or IIS) able to serve `/.well-known/acme-challenge/` on port 80.
-5. A valid email address for expiry notices.
-
-Check DNS before requesting a certificate:
-
-```bash
-dig +short stocks.example.com
-curl -I http://stocks.example.com/.well-known/acme-challenge/test
-```
-
-If DNS points elsewhere or port 80 is blocked, the challenge fails. No certificate tool can fix that.
-
-### Linux: Certbot with Nginx
-
-```bash
-sudo apt update
-sudo apt install certbot python3-certbot-nginx
-sudo certbot --nginx -d stocks.example.com --email you@example.com --agree-tos --redirect
-```
-
-Certbot edits the Nginx configuration to add the certificate and HTTP→HTTPS redirect, then reloads Nginx. Test renewal:
-
-```bash
-sudo certbot renew --dry-run
-systemctl list-timers | grep certbot
-```
-
-The certificate lives under `/etc/letsencrypt/live/stocks.example.com/`:
-
-- `fullchain.pem` — leaf + intermediates, use for `ssl_certificate`;
-- `privkey.pem` — private key, keep secret;
-- `chain.pem` — intermediates, used for OCSP/stapling.
-
-If you prefer the webroot method (no Nginx plugin), use:
-
-```bash
-sudo certbot certonly --webroot -w /var/www/certbot \
-  -d stocks.example.com --email you@example.com --agree-tos
-```
-
-and reload Nginx in a deploy hook.
-
-### macOS: Certbot
-
-Homebrew can install Certbot:
-
-```bash
-brew install certbot
-sudo certbot certonly --standalone -d stocks.example.com \
-  --email you@example.com --agree-tos
-```
-
-`--standalone` starts a temporary listener on port 80, so stop any other server on that port first. For a local development certificate, use mkcert instead:
-
-```bash
-brew install mkcert
-mkcert -install
-mkcert -cert-file certs/localhost.pem -key-file certs/localhost-key.pem localhost 127.0.0.1 ::1
-```
-
-Point Nginx at those files for local HTTPS. The browser trusts it only because mkcert installed its local root CA on this machine. Do not distribute that root CA or use these certificates on a public site.
-
-### Windows: Win-acme
-
-[Win-acme](https://www.win-acme.com/) is a Windows ACME client. Download `wacs.exe` and run it as Administrator:
-
-```bat
-wacs.exe --target manual --host stocks.example.com ^
-  --emailaddress you@example.com --accepttos ^
-  --store pemfiles --pemfilespath C:\certs\djangofinsim
-```
-
-For IIS, use the interactive menu (`wacs.exe`) and choose the IIS site. Win-acme creates a scheduled task for renewal and can install the certificate into the Windows certificate store. Point IIS HTTPS binding or Nginx at the resulting PEM/PFX. Verify:
-
-```bat
-openssl x509 -in C:\certs\djangofinsim\stocks.example.com-chain.pem -noout -subject -issuer -dates
-```
-
-For local development on Windows, mkcert works too (install it with Chocolatey or Scoop):
-
-```bat
-mkcert -install
-mkcert -cert-file certs\localhost.pem -key-file certs\localhost-key.pem localhost 127.0.0.1
-```
-
-### Install and verify
-
-After obtaining the certificate, update Nginx:
-
-```nginx
-ssl_certificate     /etc/letsencrypt/live/stocks.example.com/fullchain.pem;
-ssl_certificate_key /etc/letsencrypt/live/stocks.example.com/privkey.pem;
-```
-
-Then:
-
-```bash
-sudo nginx -t && sudo systemctl reload nginx
-curl -I https://stocks.example.com/
-openssl s_client -connect stocks.example.com:443 -servername stocks.example.com </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates
-```
-
-The `curl` should return 200 or a login redirect over HTTPS, not a certificate error. The `openssl` output should show your domain as the subject and a public CA as the issuer.
-
-The working certificate scripts and a deeper troubleshooting walkthrough are in Section 9. That section's `generate_certificate.sh` supports Let's Encrypt and mkcert modes, and its Windows `.cmd` wraps Win-acme.
-
-## 8.8 Health checks, static files and backups
-
-**Health check.** `/healthz/` runs `SELECT 1` and returns 200 JSON when the database is reachable, 503 otherwise. It must not reveal exception details or require login. Use it from Docker, systemd, a load balancer and an external uptime monitor.
-
-**Static files.** `collectstatic` gathers app and project static files into `STATIC_ROOT`. WhiteNoise serves them with cache-friendly headers. Run it on every deploy after pulling code. If Nginx serves them instead, make sure the path and permissions are correct after each release.
-
-**Backups.** Back up PostgreSQL with `pg_dump`, not the SQLite demo file:
-
-```bash
-pg_dump --format=custom --no-owner \
-  --file="/var/backups/djangofinsim-$(date +%F).dump" "$DATABASE_URL"
-```
-
-Retain more than one day, store off-host, encrypt, and **test a restore**. A backup that has never been restored is a hope, not a backup. Back up the environment file and certificate private keys separately in a secret manager; do not put them in the same bucket as the database dump.
-
-**Logs.** Django logs to stdout; Nginx has its own access/error logs. Collect them centrally if you run more than one host. Never log secrets or full request bodies containing passwords.
-
-## 8.9 Security checklist and go-live
-
-Before the first public request:
-
-- [ ] `DJANGO_DEBUG=0`, unique `DJANGO_SECRET_KEY`, strong database password.
-- [ ] `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` contain only the real hostnames.
-- [ ] HTTPS works, HTTP redirects to HTTPS, and HSTS has been tested at a short max-age first.
-- [ ] Secure cookies are on; `SECURE_PROXY_SSL_HEADER` is set and only trusted from the proxy.
-- [ ] Admin is protected; staff accounts use strong passwords and ideally 2FA at the proxy or SSO layer.
-- [ ] `/healthz/` is monitored and `/admin/` is not exposed more widely than necessary.
-- [ ] Static files load with `DEBUG=False`; 404 and 500 pages are branded, not tracebacks.
-- [ ] Backups run and a restore has been tested.
-- [ ] Certificate renewal is scheduled and monitored (an expiry is an outage).
-- [ ] Rate limits exist for login and expensive endpoints. Django itself has no rate limiter; use Nginx `limit_req`, a WAF, or a package such as `django-axes`.
-- [ ] Dependencies are pinned and scanned for vulnerabilities.
-- [ ] There is a rollback plan: previous release, database migration reversibility, certificate fallback.
+| AAPL | Apple Park, Cupertino | 37.334900, -122.009000 |
+| MSFT | Microsoft Redmond Campus | 47.639600, -122.128400 |
+| GOOGL | Googleplex, Mountain View | 37.422000, -122.084100 |
+| AMZN | Amazon HQ, Seattle | 47.622500, -122.336200 |
+| TSLA | Tesla Giga Texas, Austin | 30.223400, -97.617300 |
 
 Run:
 
 ```bash
-USE_SQLITE=1 python manage.py check
-USE_SQLITE=1 python manage.py test
-python manage.py check --deploy
+python manage.py seed_demo_data
 ```
 
-`check --deploy` is a starting point, not a certificate of security. It cannot see your DNS, firewall, Nginx configuration or backup policy.
+The command uses `update_or_create`, so running it twice does not duplicate tickers and keeps the coordinates current.
 
-## 8.10 Troubleshooting and extensions
+## 8.3 Configure the Google Maps key
 
-**502 Bad Gateway from Nginx** — Gunicorn is down, bound to the wrong address, or timed out. Check `systemctl status djangofinsim`, `journalctl -u djangofinsim`, and `curl http://127.0.0.1:8000/healthz/`.
+Create an API key in the Google Cloud Console:
 
-**Static files are unstyled in production** — you did not run `collectstatic`, or `STATIC_ROOT`/WhiteNoise is misconfigured. Check `python manage.py findstatic css/styles.css --verbosity 2`.
+1. Create or select a project.
+2. Enable **Maps JavaScript API**.
+3. Create an API key under **Credentials**.
+4. **Restrict the key** to your site's HTTP referrers: `http://127.0.0.1:8000/*` for development and `https://your-domain.example/*` for production.
+5. Restrict the key to the Maps JavaScript API only.
+6. Set a budget and quota alert. A leaked unrestricted key can generate a large bill.
 
-**CSRF verification failed after deployment** — `CSRF_TRUSTED_ORIGINS` is missing the HTTPS origin, or the proxy is not forwarding `Host`/`X-Forwarded-Proto` correctly.
+Put the key in `.env`, never in Git:
 
-**Redirect loop** — `SECURE_SSL_REDIRECT` is on and Django does not know the request is HTTPS. Set `SECURE_PROXY_SSL_HEADER` and the proxy header; do not turn off HTTPS.
+```env
+GOOGLE_MAPS_API_KEY=your-restricted-key
+```
 
-**Certificate renews but the browser shows the old one** — Nginx was not reloaded after renewal, or the `ssl_certificate` path points at a different file. Check the deploy hook and `openssl s_client`.
+`settings.py` reads it:
 
-**Database connection exhaustion** — `CONN_MAX_AGE` keeps connections alive; with many Gunicorn workers this can exceed PostgreSQL's limit. Use a pooler (PgBouncer) or tune the limits.
+```python
+GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "")
+```
 
-**Extend it.** Add a CI pipeline that runs tests and `check --deploy` on every push. Add a staging environment with a staging certificate. Add Sentry or another error tracker. Add structured JSON logs. Add PgBouncer. Add a CDN for static files. Add a status page. Add a blue/green or rolling deployment. Add an infrastructure-as-code definition (Terraform, Ansible) so the server is reproducible.
+The template branches on the key and on the presence of coordinates. If either is missing, it does not emit the Google script tag at all.
+
+> **A browser key is public by design.** It will be visible in the page source. Restrictions, quotas and billing alerts are the controls. Do not try to "hide" it in JavaScript; that is not possible. Do not use a server key for the JavaScript API.
+
+## 8.4 The map template
+
+The page provides a container with the coordinates in data attributes:
+
+```django
+<div id="hq-map" class="map"
+     data-latitude="{{ ticker.latitude|default:'' }}"
+     data-longitude="{{ ticker.longitude|default:'' }}"
+     data-label="{{ ticker.hq_name|default:ticker.symbol|escapejs }}"></div>
+```
+
+When a key and coordinates exist, the page initialises the map:
+
+```html
+<script>
+  function initHqMap() {
+    const node = document.getElementById("hq-map");
+    const position = {
+      lat: parseFloat(node.dataset.latitude),
+      lng: parseFloat(node.dataset.longitude)
+    };
+    const map = new google.maps.Map(node, {
+      center: position,
+      zoom: 14,
+      mapTypeControl: false,
+      streetViewControl: false
+    });
+    new google.maps.Marker({
+      position: position,
+      map: map,
+      title: node.dataset.label
+    });
+  }
+</script>
+<script async defer
+  src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key|urlencode }}&callback=initHqMap&loading=async"></script>
+```
+
+What each part does:
+
+- **`google.maps.Map`** attaches a map to the `div`. `center` and `zoom` are required.
+- **`google.maps.Marker`** places the pin. `title` becomes the hover tooltip.
+- **`callback=initHqMap`** tells the Maps loader to call your function when the API is ready. Without it, `google` may be undefined.
+- **`loading=async`** lets the browser load the script without blocking the rest of the page.
+- **`|urlencode`** escapes the key. **`|escapejs`** makes the label safe inside a JavaScript string. These filters matter; a quote in an address should not break the page.
+- **`async defer`** are HTML attributes. `async` downloads in parallel; `defer` runs after parsing. The callback is the reliable synchronisation point.
+
+The API key is rendered into the page. If the template is cached and shared between users, that is fine — it is the same public key. Do not put a server-side secret in a cached page.
+
+## 8.5 The no-key and no-coordinate fallbacks
+
+The template has three branches:
+
+1. **Key + coordinates** → Google Maps JavaScript API.
+2. **Coordinates, no key** → an OpenStreetMap embed with a marker, plus a visible note: "Google Maps key not configured."
+3. **No coordinates** → a placeholder explaining that the location has not been recorded.
+
+The fallback uses an iframe:
+
+```django
+<iframe
+  class="map"
+  title="OpenStreetMap location of {{ ticker.hq_name|escape }}"
+  src="https://www.openstreetmap.org/export/embed.html?bbox={{ map_bbox|urlencode }}&amp;layer=mapnik&amp;marker={{ ticker.latitude }},{{ ticker.longitude }}"
+  loading="lazy"></iframe>
+```
+
+`map_bbox` is built in the view as a small box around the point:
+
+```python
+context["map_bbox"] = (
+    f"{lng - 0.01:.4f},{lat - 0.01:.4f},{lng + 0.01:.4f},{lat + 0.01:.4f}"
+)
+```
+
+OpenStreetMap's embed uses `west,south,east,north`, not the more familiar `south,west,north,east`. The order is easy to get wrong; the map appears in the wrong place or zooms to the ocean. Read the provider's documentation, and test with a known point.
+
+The iframe `title` is required for accessibility. `loading="lazy"` defers loading until the map is near the viewport, which improves page speed. The fallback still makes a request to `openstreetmap.org` when it is displayed; mention that in a privacy notice if your site has one.
+
+Why not silently use Google without a key? Because the JavaScript API will fail, often with a console error or a grey box. A clear fallback is a better user experience and a better teaching example.
+
+## 8.6 Server-side vs client-side geocoding
+
+The tutorial stores coordinates, so no geocoding happens at request time. If you need to turn an address into coordinates:
+
+- **Geocode once, at data-entry time.** Review the result, store it, and record the provider and accuracy.
+- **Do not geocode in a page view.** It is a network call, often billed, and can fail.
+- **Do not geocode in a template.** Templates are for presentation.
+- **Cache and rate-limit** any geocoding API you use.
+- **Respect terms of service.** Google's geocoding results have caching and display restrictions; read them before storing coordinates long-term.
+
+A management command is the right place:
+
+```python
+class Command(BaseCommand):
+    def handle(self, *args, **options):
+        for ticker in Ticker.objects.filter(latitude__isnull=True):
+            result = geocode(ticker.hq_address)
+            ticker.latitude = result.lat
+            ticker.longitude = result.lng
+            ticker.save(update_fields=["latitude", "longitude"])
+```
+
+Add a `--dry-run`, logging, retries and a review step. A wrong coordinate is worse than no coordinate because it looks authoritative.
+
+## 8.7 Privacy, cost and reliability
+
+Maps are third-party content. When a visitor loads the page, their browser contacts Google or OpenStreetMap, sending the page URL, IP address and browser details. That may be personal data under privacy laws. Disclose it in your privacy policy, and consider a click-to-load map so the request happens only after consent.
+
+Cost control for Google Maps:
+
+- restrict the key by HTTP referrer and API;
+- set quotas and budget alerts;
+- don't load the API on pages that do not show a map;
+- consider a static map image for simple pins;
+- cache the map page, not the key;
+- monitor usage.
+
+Reliability:
+
+- the map script can be blocked by an ad blocker or a corporate proxy;
+- the page must remain usable without it — the address and coordinates are already visible;
+- a JavaScript error in the map initialiser must not break the rest of the page;
+- test the no-key branch in CI (the working tests do).
+
+The tests assert that rendering the page makes **no server-side network calls**. The template emits URLs; the browser fetches them. This is an important distinction: your Django tests should not depend on Google being reachable, and your server should not proxy map tiles unless you have a reason.
+
+## 8.8 Tests and checkpoint
+
+Run:
+
+```bash
+cd sourcecode/section_8/working_solution
+USE_SQLITE=1 python manage.py check
+USE_SQLITE=1 python manage.py test
+```
+
+The tests cover:
+
+- headquarters fields and the `has_hq_location` property;
+- the map container and address in the page;
+- the OpenStreetMap fallback when no key is set;
+- the Google script tag when a key is present;
+- the placeholder when coordinates are missing;
+- no server-side network request when rendering;
+- case-insensitive symbol lookup;
+- the seed command creating realistic locations and remaining idempotent;
+- the API exposing the headquarters fields.
+
+Manual checks:
+
+1. Run the server with no key and open `/stocks/AAPL/`; confirm the address, coordinates and OSM fallback.
+2. Add a restricted key to `.env`, restart, and confirm the Google map and pin.
+3. Open the browser console; confirm there are no map errors.
+4. Open a ticker with no coordinates; confirm the placeholder.
+5. Check the page source for `maps.googleapis.com` only when the key is configured.
+6. Test on a narrow screen; confirm the map has a usable height and does not overflow.
+
+> **If you get stuck.** Compare the model and migration, the seed command, `TickerDetailView`, `ticker_detail.html` and the map tests with the working solution. The skeleton leaves the HQ fields and the map container in place but marks the view context and script branches as TODOs.
+
+## 8.9 Troubleshooting and extensions
+
+**The map is grey** — the key is invalid, restricted to the wrong referrer, or the Maps JavaScript API is not enabled. Open the browser console and the Network tab. Check the Google Cloud project.
+
+**`RefererNotAllowedMapError`** — add `http://127.0.0.1:8000/*` and your production origin to the key restrictions. Do not remove restrictions to "fix" it.
+
+**The pin is in the ocean** — latitude and longitude are swapped, or the bbox order for OSM is wrong. Latitude is -90 to 90; longitude is -180 to 180. Check a known point.
+
+**The map code runs before `google` exists** — the callback is missing or the script is not actually loaded because the key was empty. Use the callback, and do not initialise on `DOMContentLoaded` alone.
+
+**The iframe is blocked** — a Content Security Policy or an iframe-embedding header is preventing it. Add the provider to `frame-src` if you have a CSP, and check the provider's embedding terms.
+
+**Extend it.** Add a "Open in Google Maps" link. Add a second pin for a data centre. Cluster multiple offices. Replace the marker with a custom SVG. Add a "use my location" button (with permission). Add a click-to-load consent wrapper. Add a management command that geocodes missing addresses with a dry-run and stores the provider. Add a static fallback image from a tile server you control.

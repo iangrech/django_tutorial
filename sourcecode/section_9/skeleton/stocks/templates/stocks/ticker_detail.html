@@ -1,0 +1,82 @@
+{% extends "stocks/base.html" %}
+{% block title %}{{ ticker.symbol }} - DjangoFinSim{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'stocks:ticker-list' %}">Tickers</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ ticker.symbol }}</span>
+</nav>
+
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">{{ ticker.symbol }}</p>
+    <h1>{{ ticker.name }}</h1>
+  </div>
+  <div class="price-block">
+    <span class="muted">Latest price</span>
+    <strong class="price">
+      {% if ticker.latest_price %}${{ ticker.latest_price|floatformat:2 }}{% else %}-{% endif %}
+    </strong>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-heading">
+    <h2>Headquarters</h2>
+  </div>
+  <div class="hq-layout">
+    <div class="hq-details">
+      <h3>{{ ticker.hq_name|default:"Headquarters not recorded" }}</h3>
+      <p>{{ ticker.hq_address|default:"Add an address in the Django admin." }}</p>
+      {% if ticker.has_hq_location %}
+        <dl class="facts">
+          <dt>Latitude</dt><dd>{{ ticker.latitude }}</dd>
+          <dt>Longitude</dt><dd>{{ ticker.longitude }}</dd>
+        </dl>
+      {% endif %}
+    </div>
+
+    <div class="map-column">
+      {# TODO (Section 8): build the map here.
+         - Container with id="hq-map" and data-latitude/data-longitude.
+         - If google_maps_api_key: load the Maps JavaScript API with a
+           callback that creates a map and a marker.
+         - Else: show a clearly-labelled OpenStreetMap iframe fallback.
+         - If the ticker has no coordinates: show a placeholder.
+      #}
+      <div id="hq-map" class="map map-placeholder">
+        <p>TODO: render the headquarters map here.</p>
+      </div>
+      <p class="map-note">Section 8 exercise: add Google Maps + fallback.</p>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <h2>Price history</h2>
+    <span class="muted">Latest 12 snapshots</span>
+  </div>
+  {% if recent_snapshots %}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>Observed (UTC)</th><th>Price</th><th>Source</th></tr>
+        </thead>
+        <tbody>
+          {% for snapshot in recent_snapshots %}
+            <tr>
+              <td>{{ snapshot.observed_at|date:"Y-m-d H:i" }}</td>
+              <td class="numeric">${{ snapshot.price|floatformat:2 }}</td>
+              <td><span class="badge">{{ snapshot.source }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty-state">No price history yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

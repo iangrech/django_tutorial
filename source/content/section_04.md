@@ -15,12 +15,12 @@ You are not building a bank, but the same categories of mistake apply:
 | Risk | Example | Control in this section |
 |---|---|---|
 | Credential theft | Passwords stored in plain text | Django's password hashers and validators |
-| Session hijacking | Cookie stolen over HTTP | HTTPS and `Secure` cookies (Section 8) |
+| Session hijacking | Cookie stolen over HTTP | HTTPS and `Secure` cookies (Section 9) |
 | Cross-site request forgery | A malicious site posts to `/accounts/block/` | CSRF middleware and `{% csrf_token %}` |
 | Privilege escalation | A normal user blocks an admin | Staff-only checks and `PermissionDenied` |
 | Stale access | A blocked user keeps using an open session | Custom middleware and `is_active` |
 | Enumeration | Login page reveals which usernames exist | Generic authentication errors |
-| Brute force | Repeated password guesses | Rate limiting and account lockout (Section 8) |
+| Brute force | Repeated password guesses | Rate limiting and account lockout (Section 9) |
 | Information leakage | `DEBUG=True` tracebacks in public | `DEBUG=False` and custom error pages |
 
 The goal is not to tick every box in one section. The goal is to know which box is which, and to avoid the beginner mistake of treating a login form as a complete security strategy.
@@ -159,7 +159,7 @@ Points to notice:
 - The form calls `save()` with `commit=True` by default. The password is hashed by `set_password()` inside `UserCreationForm`; never assign `user.password = "..."` directly.
 - `login(request, user)` requires the authentication backend to be recorded. When you create a user manually and call `login()`, pass the backend (`login(request, user, backend="django.contrib.auth.backends.ModelBackend")`) or use `authenticate()` first. The registration flow goes through the form's saved user, so the working solution logs in directly; if you see a `ValueError` about multiple backends, add the explicit backend.
 - New accounts should be active by default. Do not let a registration form set `is_staff` or `is_superuser`; those are administrative decisions.
-- Email is optional here. Section 6 needs a real address to send alerts, so add a prompt and validation there if you want the full experience.
+- Email is optional here. Section 7 needs a real address to send alerts, so add a prompt and validation there if you want the full experience.
 
 Password validators are configured in `settings.py`:
 
@@ -338,7 +338,7 @@ Other habits that belong in every review:
 - Use parameterised ORM queries. Never build SQL with f-strings from user input.
 - Do not log passwords, tokens or full session values.
 - Keep `SECRET_KEY` out of source control. Rotating it invalidates sessions and password-reset tokens, so treat it like a key, not a configuration detail.
-- Rate-limit login and registration. Django itself does not include a rate limiter; Section 8 discusses options such as a reverse-proxy limit or `django-axes`.
+- Rate-limit login and registration. Django itself does not include a rate limiter; Section 9 discusses options such as a reverse-proxy limit or `django-axes`.
 - Use Django's `check --deploy` before launch. It flags many of these settings, not all.
 
 ## 4.8 Tests and checkpoint

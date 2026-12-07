@@ -29,15 +29,15 @@ Tutorial”** on tutorial pages only. Every subsection ends with a small
 ## How to read it
 
 1. Read the Introduction to set up Python and understand the project shape.
-2. Work through Sections 1–8 in order. Each section starts with a task, then
+2. Work through Sections 1–9 in order. Each section starts with a task, then
    walks through the files, functions, Django syntax and template syntax.
-3. Use Section 9 to obtain and verify a signed TLS certificate.
+3. Use Section 10 to obtain and verify a signed TLS certificate.
 4. Try the `skeleton/` first; compare with `working_solution/` when stuck.
 5. Use the index at the end of the Word/PDF edition to jump to a topic.
 
 ## Companion code
 
-Each section has its own standalone project. Sections 1–8 have both a complete
+Each section has its own standalone project. Sections 1–9 have both a complete
 solution and a runnable skeleton:
 
 ```text
@@ -48,17 +48,18 @@ sourcecode/
 ├── section_2/                # APIs, Swagger, API-driven capture, Yahoo quote
 ├── section_3/                # PostgreSQL, models, DDL, history page
 ├── section_4/                # login, registration, blocking, admin
-├── section_5/                # Matplotlib charts with 1D/1W/1M/1Y ranges
-├── section_6/                # price alerts and emailed price list
-├── section_7/                # Google Maps head-office pin with OSM fallback
-├── section_8/                # production settings, Gunicorn/Nginx/Docker
-└── section_9/
+├── section_5/                # i18n, regions, currencies and time zones
+├── section_6/                # Matplotlib charts with 1D/1W/1M/1Y ranges
+├── section_7/                # price alerts and emailed price list
+├── section_8/                # Google Maps head-office pin with OSM fallback
+├── section_9/                # production settings, Gunicorn/Nginx/Docker
+└── section_10/
     └── working_solution/     # certificate scripts; no skeleton by design
 ```
 
-Every project has its own `README.md` with exact run commands. Section 3 and
-later default to PostgreSQL but support a quick SQLite demo with
-`USE_SQLITE=1`.
+Every project has its own `README.md` with exact run commands. The
+PostgreSQL-ready projects support a quick SQLite demo with `USE_SQLITE=1`;
+Section 5 uses SQLite by default.
 
 ### Run a working solution
 
@@ -71,7 +72,7 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-For Sections 3–8 with SQLite:
+For the PostgreSQL-ready projects with SQLite:
 
 ```bash
 export USE_SQLITE=1                # Windows: set USE_SQLITE=1
@@ -80,10 +81,10 @@ python manage.py seed_demo_data
 python manage.py runserver
 ```
 
-### Section 9 certificate scripts
+### Section 10 certificate scripts
 
 ```bash
-cd sourcecode/section_9/working_solution
+cd sourcecode/section_10/working_solution
 ./generate_certificate.sh --help
 ```
 
@@ -94,13 +95,13 @@ cd sourcecode/section_9/working_solution
 
 ## Validation performed
 
-- Sections 1–8 working solutions: `manage.py check` clean and **202 tests
-  passing** in total (17, 40, 21, 39, 14, 39, 13 and 19).
-- Sections 1–8 skeletons: `manage.py check` clean.
-- Section 9 shell script: `bash -n` clean.
-- PDF: 78 pages, 14 figures, clickable TOC and index, page numbers verified
+- Sections 1–9 working solutions: `manage.py check` clean and **219 tests
+  passing** in total (17, 40, 21, 39, 17, 14, 39, 13 and 19).
+- Sections 1–9 skeletons: `manage.py check` clean.
+- Section 10 shell script: `bash -n` clean.
+- PDF: 86 pages, 16 figures, clickable TOC and index, page numbers verified
   against heading pages.
-- HTML: all 110 TOC/index heading links resolve; all 14 images embedded.
+- HTML: all TOC/index heading links resolve; all 16 images embedded.
 
 Tests use SQLite and mock external network calls. The working projects include
 PostgreSQL configuration, Docker Compose files, DDL scripts and production
@@ -114,7 +115,7 @@ reader to run.
   adapter has a clearly labelled deterministic demo fallback so the tutorial
   works offline. Do not use the output for investment decisions.
 - **Google Maps** needs a restricted browser key in `GOOGLE_MAPS_API_KEY`.
-  Without one, Section 7 renders a labelled OpenStreetMap fallback.
+  Without one, Section 8 renders a labelled OpenStreetMap fallback.
 - **Email** defaults to Django's console backend. Real delivery needs SMTP
   credentials and a domain with SPF/DKIM/DMARC.
 - **Certificates** require a real domain and public DNS for Let's Encrypt;
@@ -127,7 +128,7 @@ reader to run.
 
 The source lives under `source/`:
 
-- `source/content/section_00.md` … `section_09.md` — tutorial text.
+- `source/content/section_00.md` … `section_10.md` — tutorial text.
 - `source/make_images.py` — regenerates all figures.
 - `source/build_tutorial.py` — builds Markdown, HTML and DOCX.
 - `source/extract_page_map.py` — reads a rendered PDF and maps heading pages.

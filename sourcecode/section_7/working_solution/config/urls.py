@@ -1,26 +1,27 @@
-"""Top-level URL configuration for DjangoFinSim."""
+"""URL configuration for the stock tracker."""
+
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
-from drf_spectacular.views import SpectacularAPIView
-
-from api.views import api_docs
+from django.views.generic import RedirectView
+from stocks import views as stock_views
 
 urlpatterns = [
+    path("", RedirectView.as_view(pattern_name="stock_list", permanent=False), name="home"),
     path("admin/", admin.site.urls),
-    # Authentication
     path(
         "login/",
-        auth_views.LoginView.as_view(template_name="stocks/login.html"),
+        auth_views.LoginView.as_view(template_name="registration/login.html"),
         name="login",
     ),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
-    # Stock pages
-    path("", include("stocks.urls")),
-    # API
+    path("register/", stock_views.register, name="register"),
+    path("alerts/", stock_views.alert_list, name="alert_list"),
+    path(
+        "alerts/<int:pk>/delete/",
+        stock_views.alert_delete,
+        name="alert_delete",
+    ),
+    path("stocks/", include("stocks.urls")),
     path("api/", include("api.urls")),
-    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
-    # A local, dependency-free API explorer. It renders the same OpenAPI
-    # schema that drf-spectacular generates - no external CDN is required.
-    path("api/docs/", api_docs, name="api-docs"),
 ]

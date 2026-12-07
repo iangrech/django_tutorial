@@ -1,0 +1,33 @@
+{% extends "stocks/base.html" %}
+{% load i18n %}
+{% block title %}{{ ticker.symbol }} · DjangoFinSim{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{% url 'stocks:dashboard' %}">← {% translate "Dashboard" %}</a></p>
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{% translate "Price history" %}</p>
+    <h1>{{ ticker.symbol }} <span class="muted">/ {{ ticker.name }}</span></h1>
+    <p class="lede">
+      {% blocktranslate with region=region_label currency=currency %}Showing prices in {{ currency }} for {{ region }}.{% endblocktranslate %}
+    </p>
+  </div>
+</section>
+<section class="card">
+  <table>
+    <thead>
+      <tr><th>{% translate "Observed" %}</th><th class="numeric">{% translate "Price" %}</th><th>{% translate "Source" %}</th></tr>
+    </thead>
+    <tbody>
+      {% for snapshot in snapshots %}
+        <tr>
+          <td>{{ snapshot.observed_at }}</td>
+          <td class="numeric">{{ snapshot.price }}</td>
+          <td><span class="badge">{{ snapshot.source }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3">{% translate "No price data." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

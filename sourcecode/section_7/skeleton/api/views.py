@@ -1,75 +1,76 @@
-"""Read-only API views plus a self-contained API explorer page."""
-import json
+"""Read-only JSON API and the drf-spectacular documentation endpoints."""
 
-from django.shortcuts import render
-from drf_spectacular.generators import SchemaGenerator
-from rest_framework import filters, viewsets
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import generics
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from stocks.models import PriceSnapshot, Ticker
+from stocks.services.charts import PERIODS, normalise_period, period_start
 
 from .serializers import PriceSnapshotSerializer, TickerSerializer
 
 
-class TickerViewSet(viewsets.ReadOnlyModelViewSet):
-    """List and retrieve tickers, including headquarters coordinates."""
+class ApiRootView(APIView):
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request):
+        return Response(
+            {
+                "tickers": request.build_absolute_uri("tickers/"),
+                "docs": request.build_absolute_uri("docs/"),
+            }
+        )
 
-    queryset = Ticker.objects.prefetch_related("snapshots")
+
+@extend_schema(tags=["tickers"])
+class TickerListAPIView(generics.ListAPIView):
+    """List every tracked ticker with its latest price."""
+
+    queryset = Ticker.objects.all().prefetch_related("prices")
     serializer_class = TickerSerializer
-    permission_classes = [IsAuthenticatedOrReadOnly]
+
+
+@extend_schema(tags=["tickers"])
+class TickerDetailAPIView(generics.RetrieveAPIView):
+    """Retrieve one ticker by symbol (case-insensitive)."""
+
+    serializer_class = TickerSerializer
     lookup_field = "symbol"
-    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ["symbol", "name", "hq_name", "hq_address"]
-    ordering_fields = ["symbol", "name"]
-    ordering = ["symbol"]
+
+    def get_object(self):
+        return get_object_or_404(
+            Ticker.objects.prefetch_related("prices"),
+            symbol__iexact=self.kwargs["symbol"],
+        )
 
 
-class PriceSnapshotViewSet(viewsets.ReadOnlyModelViewSet):
-    """Price history. Filter with ``?ticker=AAPL``."""
+@extend_schema(
+    tags=["prices"],
+    parameters=[
+        OpenApiParameter(
+            "period",
+            OpenApiTypes.STR,
+            enum=list(PERIODS.keys()),
+            description="Optional range: 1d, 1w, 1m, or 1y.",
+        )
+    ],
+)
+class PriceHistoryAPIView(generics.ListAPIView):
+    """Recent price snapshots for one ticker, newest first."""
 
     serializer_class = PriceSnapshotSerializer
-    permission_classes = [IsAuthenticatedOrReadOnly]
-    filter_backends = [filters.OrderingFilter]
-    ordering_fields = ["observed_at", "price"]
-    ordering = ["-observed_at"]
 
     def get_queryset(self):
-        queryset = PriceSnapshot.objects.select_related("ticker")
-        symbol = self.request.query_params.get("ticker")
-        if symbol:
-            queryset = queryset.filter(ticker__symbol=symbol.upper())
-        return queryset
-
-
-def api_docs(request):
-    """Render an offline-friendly API explorer from the OpenAPI schema.
-
-    drf-spectacular still owns schema generation; this page simply presents it
-    without loading Swagger UI from a CDN. The raw schema is available at
-    /api/schema/ for Postman, Insomnia, code generators and Swagger tools.
-    """
-    # No request object is needed for a public schema, and passing a plain
-    # WSGIRequest here upsets drf-spectacular's mock-request handling.
-    schema = SchemaGenerator().get_schema(public=True)
-    endpoints = []
-    for path, methods in schema.get("paths", {}).items():
-        for method, operation in methods.items():
-            endpoints.append(
-                {
-                    "path": path,
-                    "method": method.upper(),
-                    "summary": operation.get("summary") or operation.get("operationId", ""),
-                    "description": operation.get("description", ""),
-                    "tags": ", ".join(operation.get("tags", [])),
-                    "url": path,
-                }
-            )
-    context = {
-        "endpoints": endpoints,
-        "schema_url": "/api/schema/",
-        "schema_json": json.dumps(schema),
-        "title": schema.get("info", {}).get("title", "DjangoFinSim API"),
-        "version": schema.get("info", {}).get("version", ""),
-        "description": schema.get("info", {}).get("description", ""),
-    }
-    return render(request, "api/docs.html", context)
+        ticker = get_object_or_404(
+            Ticker, symbol__iexact=self.kwargs["symbol"]
+        )
+        queryset = PriceSnapshot.objects.filter(ticker=ticker).order_by(
+            "-observed_at"
+        )
+        requested_period = self.request.query_params.get("period")
+        if requested_period:
+            period = normalise_period(requested_period)
+            queryset = queryset.filter(observed_at__gte=period_start(period))
+        return queryset[:500]

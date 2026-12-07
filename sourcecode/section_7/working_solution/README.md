@@ -1,141 +1,193 @@
-# DjangoFinSim - Section 7: Google Maps company headquarters
+# Section 7 — Email alerts and emailed price lists (working solution)
 
-A small, cumulative Django project for the tutorial. It tracks five companies,
-stores daily price snapshots and shows each company's headquarters on a map.
+This cumulative project keeps everything from Section 6 (Matplotlib price
+charts, range controls, authentication, API, Swagger) and adds transactional
+email:
 
-## What this section adds
+1. **Price alerts** — a signed-in user creates a threshold alert for a ticker.
+   `check_alerts` fetches the current quote, emails the user when the
+   threshold is crossed, and records `last_triggered_at` to enforce a 24-hour
+   cooldown.
+2. **“Email me the latest prices”** — a CSRF-protected POST button on the
+   stock dashboard sends the signed-in user a plain-text list of the latest
+   stored prices.
 
-- `Ticker` headquarters fields: `hq_name`, `hq_address`, `latitude`, `longitude`
-  (migration `stocks/0002_ticker_hq_location.py`, with a data backfill).
-- A Google Maps JavaScript API map with a pin on `/stocks/<symbol>/`.
-- A no-key fallback using an OpenStreetMap embed, clearly labelled on the page.
-- Login-protected stock pages, a seeded demo dataset and a read-only API.
-
-## Quick start (SQLite, no PostgreSQL)
-
-```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-cp .env.example .env             # USE_SQLITE=1 is already set
-python manage.py migrate
-python manage.py seed_demo_data --with-demo-user
-python manage.py runserver
-```
-
-Open <http://127.0.0.1:8000/> and log in with `demo` /
-`demo-password-123`. Change that password or remove the demo user outside a
-local demo.
-
-To use PostgreSQL instead, see "PostgreSQL" below and unset `USE_SQLITE`.
+Both features use Django's `send_mail`. The default development backend is
+the console backend; SMTP is configurable entirely through environment
+variables. Users register with a required email address, and staff can inspect
+all alerts in the Django admin.
 
 ## Routes
 
-| URL | Purpose |
-| --- | --- |
-| `/` | Dashboard (login required) |
-| `/stocks/` | Ticker list (login required) |
-| `/stocks/<symbol>/` | Company detail + headquarters map (login required) |
-| `/login/`, `/logout/` | Django authentication |
-| `/api/tickers/`, `/api/tickers/<symbol>/` | Read-only ticker API |
-| `/api/prices/?ticker=AAPL` | Read-only price snapshots |
-| `/api/schema/` | OpenAPI 3 schema (drf-spectacular) |
-| `/api/docs/` | Self-contained API explorer (no CDN) |
-| `/admin/` | Django admin |
-
-The API is read-only and public; the HTML stock pages require a login.
-
-## Models
-
-`Ticker`: `symbol` (unique), `name`, `hq_name`, `hq_address`, `latitude`,
-`longitude`, timestamps. Coordinates use `DecimalField(max_digits=9,
-decimal_places=6)` so they display exactly as stored.
-
-`PriceSnapshot`: `ticker`, `price`, `observed_at`, `source`; unique on
-`(ticker, observed_at, source)` and indexed for newest-first history.
-
-## Management commands
-
-```bash
-# Five tickers with real HQ addresses/coordinates + 30 deterministic days.
-python manage.py seed_demo_data
-python manage.py seed_demo_data --days 45 --with-demo-user
-
-# Optional live quote fetch from Stooq (uses the network; not used by tests).
-python manage.py fetch_prices
-python manage.py fetch_prices --symbols AAPL,MSFT
-```
-
-Demo data uses these headquarters:
-
-| Symbol | HQ | Coordinates |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| AAPL | Apple Park, One Apple Park Way, Cupertino, CA | 37.334900, -122.009000 |
-| MSFT | One Microsoft Way, Redmond, WA | 47.639600, -122.128400 |
-| GOOGL | 1600 Amphitheatre Parkway, Mountain View, CA | 37.422000, -122.084100 |
-| AMZN | 410 Terry Avenue North, Seattle, WA | 47.622500, -122.336200 |
-| TSLA | 1 Tesla Road, Austin, TX | 30.223400, -97.617300 |
+| GET | `/stocks/` | Dashboard (login required) with email-prices button |
+| POST | `/stocks/email-prices/` | Email latest prices; CSRF protected |
+| GET/POST | `/alerts/` | List and create the current user's alerts |
+| POST | `/alerts/<pk>/delete/` | Delete the current user's alert |
+| GET/POST | `/register/` | Public registration, email required |
+| GET/POST | `/login/`, `/logout/` | Django authentication |
+| GET | `/stocks/<symbol>/` | Chart page (Section 6) |
+| GET | `/stocks/<symbol>/chart.png` | PNG chart (Section 6) |
+| GET | `/admin/` | Staff admin: all tickers, prices, alerts, users |
+| GET | `/api/tickers/`, `/api/tickers/<symbol>/prices/` | Read-only DRF API |
+| GET | `/api/docs/` | Swagger UI |
 
-## Google Maps setup and key restriction
+## Data model
 
-1. In the Google Cloud console create (or select) a project.
-2. Enable **Maps JavaScript API** and set up billing/alerts.
-3. Create an API key, then restrict it:
-   - **Application restrictions:** HTTP referrers. Add only the hosts that
-     serve this app, e.g. `http://127.0.0.1:8000/*` for local development and
-     `https://stocks.example.com/*` in production.
-   - **API restrictions:** limit the key to *Maps JavaScript API* only.
-   - Keep quotas and billing alerts low; rotate the key if it leaks.
-4. Put it in `.env` (never in Git):
+`PriceAlert`:
 
-   ```dotenv
-   GOOGLE_MAPS_API_KEY=your-browser-key
-   ```
+- `user` — owner, FK to Django's auth user.
+- `ticker` — FK to `Ticker`.
+- `threshold` — decimal price.
+- `direction` — `above` or `below`.
+- `active` — paused alerts are ignored by the command.
+- `last_triggered_at` — nullable; drives the cooldown.
+- `created_at` — automatic timestamp.
 
-   `.env.example` contains an empty placeholder, and `.env` is ignored by
-   `.gitignore`.
+All alert pages filter by `request.user`. Only staff see every user's alerts in
+the admin. Email always goes to `request.user.email`; alerts cannot be created
+or read for another user through the web views.
 
-The key is necessarily visible to browsers, so restrictions - not secrecy - are
-what protect it. Do not reuse a server-side key here.
-
-Without a key the detail page shows the headquarters address and an
-OpenStreetMap iframe with a pin, plus a visible note explaining how to enable
-Google Maps. No Google request is made in that branch. Server-side tests never
-make map/network calls.
-
-## PostgreSQL
+## Setup
 
 ```bash
-docker compose up -d          # starts postgres:16 with the djangofinsim database
-cp .env.example .env
-# edit .env: remove/disable USE_SQLITE, keep the POSTGRES_* values
+cd working_solution
+source ../../../../.venv/bin/activate      # or your own virtualenv
+pip install -r requirements.txt
+
+# Fast local start (tests use this automatically)
+export USE_SQLITE=1
 python manage.py migrate
-python manage.py seed_demo_data --with-demo-user
+python manage.py seed_demo_data
 python manage.py runserver
 ```
 
-`db/schema.sql` is a reference version of the two tables; Django migrations
-remain the source of truth.
+### Create a test superuser
+
+```bash
+export USE_SQLITE=1
+DJANGO_SUPERUSER_PASSWORD='change-me-now' \
+  python manage.py createsuperuser --noinput \
+  --username demo --email demo@example.com
+```
+
+Log in at `/login/` with `demo` / `change-me-now`. To create a regular learner
+account, either use `/register/` (recommended; it requires an email) or add a
+user in `/admin/` and make sure the email field is filled in. The email-prices
+button and alert notifications need that address.
+
+### PostgreSQL
+
+```bash
+cp .env.example .env
+docker compose up -d
+python manage.py migrate
+python manage.py seed_demo_data
+python manage.py runserver
+```
+
+Settings support `USE_SQLITE=1`, `DATABASE_URL`, or `DB_NAME`, `DB_USER`,
+`DB_PASSWORD`, `DB_HOST`, and `DB_PORT`. `.env` is loaded automatically;
+existing environment variables win.
+
+## Email configuration
+
+The safe default writes messages to the terminal:
+
+```env
+EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
+DEFAULT_FROM_EMAIL=Stock Tracker <noreply@example.com>
+```
+
+For a real SMTP provider:
+
+```env
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.example.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=1
+EMAIL_HOST_USER=your-smtp-user
+EMAIL_HOST_PASSWORD=your-smtp-password
+DEFAULT_FROM_EMAIL=Stock Tracker <alerts@your-domain.example>
+```
+
+For development without an external provider, the console backend is ideal
+and requires no credentials. Tests override the backend with Django's
+`locmem` backend and inspect `mail.outbox`.
+
+## Checking alerts
+
+```bash
+export USE_SQLITE=1
+python manage.py check_alerts
+python manage.py check_alerts --dry-run
+```
+
+The command:
+
+- loads only active alerts and their users/tickers;
+- skips alerts triggered within `ALERT_COOLDOWN_HOURS` (default 24);
+- fetches a current quote with `stocks.services.finance.get_current_quote`
+  (Yahoo first, deterministic labelled demo fallback offline);
+- emails a plain-text message containing the ticker, current price,
+  threshold, direction, and timestamp;
+- records `last_triggered_at` only after a successful send;
+- catches quote and email-provider failures per alert, prints them to stderr,
+  continues with other alerts, and finishes with a summary.
+
+Schedule it with cron, systemd, or your platform's scheduler. Example cron
+entry (every 15 minutes):
+
+```cron
+*/15 * * * * cd /path/to/section_7/working_solution && USE_SQLITE=1 /path/to/.venv/bin/python manage.py check_alerts >> check_alerts.log 2>&1
+```
+
+## Emailing the latest prices
+
+The button on `/stocks/` submits a POST form with a CSRF token to
+`/stocks/email-prices/`. `stocks/services/mailer.py` formats the latest stored
+price for each ticker and sends plain text. The view returns redirects with
+Django messages for success, missing email addresses, and provider failures.
+A GET request is rejected with 405. Anonymous POSTs are redirected to login.
+
+Because this reads snapshots from the database, run `fetch_prices` or
+`seed_demo_data` first for data to email.
+
+## Project layout (email additions)
+
+```
+stocks/
+  models.py                    Ticker, PriceSnapshot, PriceAlert
+  admin.py                     staff view of every alert
+  forms.py                     RegisterForm (required email), PriceAlertForm
+  services/mailer.py           send_stock_prices_email, send_price_alert_email
+  management/commands/check_alerts.py
+  templates/stocks/alerts.html
+  templates/stocks/register.html
+  tests.py                     39 tests across charts, API, alerts, email
+```
+
+Section 6's `stocks/services/charts.py` still uses Matplotlib's headless Agg
+backend and `BytesIO`; it never writes image files to disk.
 
 ## Tests
 
 ```bash
-USE_SQLITE=1 python manage.py check
-USE_SQLITE=1 python manage.py test
+export USE_SQLITE=1
+python manage.py check
+python manage.py test
 ```
 
-The suite covers the model, login protection, map container/HQ content, the
-Google-key branch, the OpenStreetMap fallback, no-network rendering, command
-idempotency and the API/docs routes.
+Coverage includes:
 
-## Project layout
-
-```
-config/                 settings, URLs, WSGI/ASGI
-stocks/                 Ticker/PriceSnapshot models, views, commands, templates, tests
-api/                    DRF serializers, viewsets, local API explorer
-db/schema.sql           reference PostgreSQL schema
-docker-compose.yml      local PostgreSQL
-.env.example            safe environment template
-```
+- alert crossing for `above` and `below`;
+- no email when the threshold is not met;
+- 24-hour cooldown suppression and expiry;
+- quote-provider and email-provider failures reported without crashing;
+- inactive alerts and `--dry-run`;
+- alert page rendering, create/delete ownership, and POST-only deletion;
+- email-prices POST sending a message, anonymous rejection, GET rejection,
+  missing email, CSRF protection, and provider failure messaging;
+- registration collecting and normalising a required email;
+- all Section 6 chart, page, API, Swagger, and seed-command tests.

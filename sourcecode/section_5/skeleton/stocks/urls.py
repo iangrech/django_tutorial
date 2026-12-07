@@ -2,8 +2,10 @@ from django.urls import path
 
 from . import views
 
+app_name = "stocks"
+
 urlpatterns = [
-    path("", views.stock_list, name="stock_list"),
-    path("<str:symbol>/chart.png", views.chart_png, name="chart_png"),
-    path("<str:symbol>/", views.stock_detail, name="stock_detail"),
+    path("", views.dashboard, name="dashboard"),
+    path("preferences/", views.preferences, name="preferences"),
+    path("stocks/<str:symbol>/", views.ticker_detail, name="detail"),
 ]

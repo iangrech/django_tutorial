@@ -1,0 +1,15 @@
+{% extends "stocks/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Log in" %} · DjangoFinSim{% endblock %}
+{% block content %}
+<section class="card auth-card">
+  <p class="eyebrow">{% translate "Account" %}</p>
+  <h1>{% translate "Log in" %}</h1>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="button" type="submit">{% translate "Log in" %}</button>
+  </form>
+</section>
+{% endblock %}

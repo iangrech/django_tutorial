@@ -1,4 +1,4 @@
-"""Section 7 scaffold: add headquarters fields to Ticker.
+"""Section 8 scaffold: add headquarters fields to Ticker.
 
 TODO: optionally add a ``RunPython`` data migration that backfills the five
 demo companies (AAPL, MSFT, GOOGL, AMZN, TSLA) with their real HQ addresses

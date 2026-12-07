@@ -1,12 +1,25 @@
-from django.urls import include, path
-from rest_framework.routers import DefaultRouter
+from django.urls import path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from .views import PriceSnapshotViewSet, TickerViewSet
-
-router = DefaultRouter()
-router.register("tickers", TickerViewSet, basename="ticker")
-router.register("prices", PriceSnapshotViewSet, basename="price")
+from . import views
 
 urlpatterns = [
-    path("", include(router.urls)),
+    path("", views.ApiRootView.as_view(), name="api_root"),
+    path("tickers/", views.TickerListAPIView.as_view(), name="api_tickers"),
+    path(
+        "tickers/<str:symbol>/prices/",
+        views.PriceHistoryAPIView.as_view(),
+        name="api_prices",
+    ),
+    path(
+        "tickers/<str:symbol>/",
+        views.TickerDetailAPIView.as_view(),
+        name="api_ticker_detail",
+    ),
+    path("schema/", SpectacularAPIView.as_view(), name="schema"),
+    path(
+        "docs/",
+        SpectacularSwaggerView.as_view(url_name="schema"),
+        name="swagger-ui",
+    ),
 ]

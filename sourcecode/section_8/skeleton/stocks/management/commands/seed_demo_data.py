@@ -1,4 +1,4 @@
-"""Section 7 scaffold: seed a small demo dataset.
+"""Section 8 scaffold: seed a small demo dataset.
 
 TODO: fill in realistic headquarters names, addresses, latitudes and
 longitudes for all five companies. Suggested sources: the company's public
@@ -25,7 +25,7 @@ TICKERS = [
 
 
 class Command(BaseCommand):
-    help = "Seed demo tickers and price snapshots (Section 7 scaffold)."
+    help = "Seed demo tickers and price snapshots (Section 8 scaffold)."
 
     def add_arguments(self, parser):
         parser.add_argument("--days", type=int, default=30)

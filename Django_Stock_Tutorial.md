@@ -74,56 +74,66 @@ The DjangoFinSim Project · First edition · 2026
   - [4.7 Security hardening beyond the login form](#h_67)
   - [4.8 Tests and checkpoint](#h_68)
   - [4.9 Troubleshooting and extensions](#h_69)
-- [Section 5 — Seeing the Shape: Charts with Matplotlib](#h_70)
-  - [5.1 Why generate the chart on the server?](#h_71)
-  - [5.2 Matplotlib in a web process](#h_72)
-  - [5.3 The chart service](#h_73)
-  - [5.4 The endpoint and the period controls](#h_74)
-  - [5.5 The data table below the chart](#h_75)
-  - [5.6 Performance, caching and honesty](#h_76)
-  - [5.7 Tests and checkpoint](#h_77)
-  - [5.8 Troubleshooting and extensions](#h_78)
-- [Section 6 — The Signal: Sending Email](#h_79)
-  - [6.1 Transactional email vs marketing email](#h_80)
-  - [6.2 Email backends: console, file, memory, SMTP](#h_81)
-  - [6.3 The alert model](#h_82)
-  - [6.4 The alert form and ownership](#h_84)
-  - [6.5 Challenge 1: the check_alerts command](#h_85)
-  - [6.6 Challenge 2: email the latest prices from the website](#h_87)
-  - [6.7 Deliverability, privacy and trust](#h_88)
-  - [6.8 Tests and checkpoint](#h_89)
-  - [6.9 Troubleshooting and extensions](#h_90)
-- [Section 7 — The Atlas: Putting Headquarters on a Map](#h_91)
-  - [7.1 What maps need](#h_92)
-  - [7.2 Add headquarters fields to the model](#h_93)
-  - [7.3 Configure the Google Maps key](#h_94)
-  - [7.4 The map template](#h_95)
-  - [7.5 The no-key and no-coordinate fallbacks](#h_96)
-  - [7.6 Server-side vs client-side geocoding](#h_97)
-  - [7.7 Privacy, cost and reliability](#h_98)
-  - [7.8 Tests and checkpoint](#h_99)
-  - [7.9 Troubleshooting and extensions](#h_100)
-- [Section 8 — Open to the World: Deploying on a Public Webserver](#h_101)
-  - [8.1 What changes when the site is public](#h_102)
-  - [8.2 Settings from the environment](#h_103)
-  - [8.3 Gunicorn: the application server](#h_104)
-  - [8.4 Nginx: TLS, headers and static files](#h_105)
-  - [8.5 Docker](#h_106)
-  - [8.6 Windows and macOS](#h_107)
-  - [8.7 Challenge 1: obtain a signed certificate](#h_108)
-  - [8.8 Health checks, static files and backups](#h_114)
-  - [8.9 Security checklist and go-live](#h_115)
-  - [8.10 Troubleshooting and extensions](#h_116)
-- [Section 9 — The Padlock: A Signed-Certificate Laboratory](#h_117)
-  - [9.1 What a signed certificate actually is](#h_118)
-  - [9.2 ACME and Let's Encrypt](#h_119)
-  - [9.3 Linux: issue a certificate](#h_120)
-  - [9.4 macOS: issue a certificate](#h_121)
-  - [9.5 Windows: issue a certificate](#h_122)
-  - [9.6 The companion scripts, line by line](#h_123)
-  - [9.7 Install, reload and verify](#h_124)
-  - [9.8 Renewal and monitoring](#h_125)
-  - [9.9 The challenge, troubleshooting and extensions](#h_126)
+- [Section 5 — Talk Local: Internationalization, Regions and Locale](#h_70)
+  - [5.1 The challenge: three locale tasks](#h_71)
+  - [5.2 Internationalization, localization and locale](#h_72)
+  - [5.3 Configure languages, catalogues and middleware](#h_73)
+  - [5.4 Challenge 1: translate the interface](#h_75)
+  - [5.5 Regions, currencies and honest rates](#h_78)
+  - [5.6 Time zones and locale-aware dates](#h_79)
+  - [5.7 Challenge 3: a locale-aware API](#h_80)
+  - [5.8 Tests and checkpoint](#h_81)
+  - [5.9 Troubleshooting and extensions](#h_82)
+- [Section 6 — Seeing the Shape: Charts with Matplotlib](#h_83)
+  - [6.1 Why generate the chart on the server?](#h_84)
+  - [6.2 Matplotlib in a web process](#h_85)
+  - [6.3 The chart service](#h_86)
+  - [6.4 The endpoint and the period controls](#h_87)
+  - [6.5 The data table below the chart](#h_88)
+  - [6.6 Performance, caching and honesty](#h_89)
+  - [6.7 Tests and checkpoint](#h_90)
+  - [6.8 Troubleshooting and extensions](#h_91)
+- [Section 7 — The Signal: Sending Email](#h_92)
+  - [7.1 Transactional email vs marketing email](#h_93)
+  - [7.2 Email backends: console, file, memory, SMTP](#h_94)
+  - [7.3 The alert model](#h_95)
+  - [7.4 The alert form and ownership](#h_97)
+  - [7.5 Challenge 1: the check_alerts command](#h_98)
+  - [7.6 Challenge 2: email the latest prices from the website](#h_100)
+  - [7.7 Deliverability, privacy and trust](#h_101)
+  - [7.8 Tests and checkpoint](#h_102)
+  - [7.9 Troubleshooting and extensions](#h_103)
+- [Section 8 — The Atlas: Putting Headquarters on a Map](#h_104)
+  - [8.1 What maps need](#h_105)
+  - [8.2 Add headquarters fields to the model](#h_106)
+  - [8.3 Configure the Google Maps key](#h_107)
+  - [8.4 The map template](#h_108)
+  - [8.5 The no-key and no-coordinate fallbacks](#h_109)
+  - [8.6 Server-side vs client-side geocoding](#h_110)
+  - [8.7 Privacy, cost and reliability](#h_111)
+  - [8.8 Tests and checkpoint](#h_112)
+  - [8.9 Troubleshooting and extensions](#h_113)
+- [Section 9 — Open to the World: Deploying on a Public Webserver](#h_114)
+  - [9.1 What changes when the site is public](#h_115)
+  - [9.2 Settings from the environment](#h_116)
+  - [9.3 Gunicorn: the application server](#h_117)
+  - [9.4 Nginx: TLS, headers and static files](#h_118)
+  - [9.5 Docker](#h_119)
+  - [9.6 Windows and macOS](#h_120)
+  - [9.7 Challenge 1: obtain a signed certificate](#h_121)
+  - [9.8 Health checks, static files and backups](#h_127)
+  - [9.9 Security checklist and go-live](#h_128)
+  - [9.10 Troubleshooting and extensions](#h_129)
+- [Section 10 — The Padlock: A Signed-Certificate Laboratory](#h_130)
+  - [10.1 What a signed certificate actually is](#h_131)
+  - [10.2 ACME and Let's Encrypt](#h_132)
+  - [10.3 Linux: issue a certificate](#h_133)
+  - [10.4 macOS: issue a certificate](#h_134)
+  - [10.5 Windows: issue a certificate](#h_135)
+  - [10.6 The companion scripts, line by line](#h_136)
+  - [10.7 Install, reload and verify](#h_137)
+  - [10.8 Renewal and monitoring](#h_138)
+  - [10.9 The challenge, troubleshooting and extensions](#h_139)
 
 ---
 
@@ -133,9 +143,9 @@ The DjangoFinSim Project · First edition · 2026
 
 > **The brief.** Build a small but real stock-market observatory with Django. It will accept user input, talk to a finance API, store prices in PostgreSQL, authenticate and block users, draw charts, send email, show a head office on a map, and finally run behind HTTPS on a public server. Every section is a challenge. Every challenge ends with code you can run.
 
-![Figure 1 — The tutorial roadmap: an introduction and nine build sections.](images/fig00_roadmap.png)
+![Figure 1 — The tutorial roadmap: an introduction and ten build sections.](images/fig00_roadmap.png)
 
-*Figure 1 — The tutorial roadmap: an introduction and nine build sections.*
+*Figure 1 — The tutorial roadmap: an introduction and ten build sections.*
 
 <a id="h_2"></a>
 
@@ -164,7 +174,7 @@ Each section has the same rhythm:
 5. **The checkpoint** — commands to run and behaviour to verify.
 6. **If you get stuck** — where the working solution lives and what to compare.
 
-There are nine build sections plus this introduction, and a certificate laboratory at the end. The sections are cumulative in spirit: Section 1's form handling returns in Section 2, Section 2's finance adapter becomes Section 3's database loader, Section 3's models feed Sections 5–7. You can, however, open any section's `working_solution` and run it on its own.
+There are ten build sections plus this introduction, and a certificate laboratory at the end. The sections are cumulative in spirit: Section 1's form handling returns in Section 2, Section 2's finance adapter becomes Section 3's database loader, Section 3's models feed Sections 6–8. You can, however, open any section's `working_solution` and run it on its own.
 
 Every section ships with two code folders:
 
@@ -196,7 +206,7 @@ You do **not** need previous Django experience. You do need:
 - the idea of an HTTP request and response;
 - basic SQL: `SELECT`, `INSERT`, `UPDATE`, `DELETE`, and a passing acquaintance with a primary key and a join.
 
-You do **not** need a paid finance API key. Section 2 uses Yahoo Finance's public chart endpoint and includes a deterministic demo fallback for offline work. Section 7 uses a Google Maps key only if you want the real map; a fallback keeps the page useful without one.
+You do **not** need a paid finance API key. Section 2 uses Yahoo Finance's public chart endpoint and includes a deterministic demo fallback for offline work. Section 8 uses a Google Maps key only if you want the real map; a fallback keeps the page useful without one.
 
 [TOC](#toc)
 
@@ -257,7 +267,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 pip install "Django==5.0.*" requests python-dotenv
 ```
 
-From Section 2 you will add `djangorestframework` and `drf-spectacular`; from Section 3, `psycopg[binary]`; from Section 5, `matplotlib`; from Section 8, `gunicorn` and `whitenoise`. Each section folder has its own `requirements.txt` so you always know what that version needs.
+From Section 2 you will add `djangorestframework` and `drf-spectacular`; from Section 3, `psycopg[binary]`; from Section 6, `matplotlib`; from Section 9, `gunicorn` and `whitenoise`. Each section folder has its own `requirements.txt` so you always know what that version needs.
 
 <a id="h_9"></a>
 
@@ -343,7 +353,7 @@ A few conventions make the commands easier to follow.
 - **Never commit secrets.** `SECRET_KEY`, database passwords, SMTP passwords, Google Maps keys and API tokens belong in environment variables or a local `.env` file that is excluded by `.gitignore`.
 - **Never paste real brokerage credentials into a tutorial project.** We only read public quote data.
 
-If you see a line such as `DEBUG = True` in a settings file, remember it is a development setting. Section 8 turns it off and explains why a public Django site with `DEBUG=True` leaks information.
+If you see a line such as `DEBUG = True` in a settings file, remember it is a development setting. Section 9 turns it off and explains why a public Django site with `DEBUG=True` leaks information.
 
 [TOC](#toc)
 
@@ -437,7 +447,7 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Then open the URL printed in that section's README. Section 3 and later projects default to PostgreSQL; set `USE_SQLITE=1` when you want a zero-configuration demo, as explained in their READMEs.
+Then open the URL printed in that section's README. Most later projects are PostgreSQL-ready; Section 5 uses SQLite by default. Set `USE_SQLITE=1` when you want a zero-configuration demo, as explained in their READMEs.
 
 The skeleton is deliberately incomplete. It runs, but its pages contain TODOs instead of the finished behaviour. Read the TODO comments, write the missing function, and compare with `working_solution` only when you are ready. The fastest way to learn is to make the smallest change that turns a TODO into a working feature.
 
@@ -1038,7 +1048,7 @@ HTTP also has **status codes**. The useful subset:
 | 403 | Forbidden | Logged in, but not allowed |
 | 404 | Not Found | No such ticker or page |
 | 405 | Method Not Allowed | A GET on a POST-only endpoint |
-| 429 | Too Many Requests | Rate limit exceeded (Section 8) |
+| 429 | Too Many Requests | Rate limit exceeded (Section 9) |
 | 500 | Server Error | A bug or an unhandled dependency failure |
 
 A well-behaved API uses these codes instead of returning `200 OK` with an error message buried in the body. Clients, proxies and monitoring tools all understand status codes.
@@ -2051,12 +2061,12 @@ You are not building a bank, but the same categories of mistake apply:
 | Risk | Example | Control in this section |
 |---|---|---|
 | Credential theft | Passwords stored in plain text | Django's password hashers and validators |
-| Session hijacking | Cookie stolen over HTTP | HTTPS and `Secure` cookies (Section 8) |
+| Session hijacking | Cookie stolen over HTTP | HTTPS and `Secure` cookies (Section 9) |
 | Cross-site request forgery | A malicious site posts to `/accounts/block/` | CSRF middleware and `{% csrf_token %}` |
 | Privilege escalation | A normal user blocks an admin | Staff-only checks and `PermissionDenied` |
 | Stale access | A blocked user keeps using an open session | Custom middleware and `is_active` |
 | Enumeration | Login page reveals which usernames exist | Generic authentication errors |
-| Brute force | Repeated password guesses | Rate limiting and account lockout (Section 8) |
+| Brute force | Repeated password guesses | Rate limiting and account lockout (Section 9) |
 | Information leakage | `DEBUG=True` tracebacks in public | `DEBUG=False` and custom error pages |
 
 The goal is not to tick every box in one section. The goal is to know which box is which, and to avoid the beginner mistake of treating a login form as a complete security strategy.
@@ -2207,7 +2217,7 @@ Points to notice:
 - The form calls `save()` with `commit=True` by default. The password is hashed by `set_password()` inside `UserCreationForm`; never assign `user.password = "..."` directly.
 - `login(request, user)` requires the authentication backend to be recorded. When you create a user manually and call `login()`, pass the backend (`login(request, user, backend="django.contrib.auth.backends.ModelBackend")`) or use `authenticate()` first. The registration flow goes through the form's saved user, so the working solution logs in directly; if you see a `ValueError` about multiple backends, add the explicit backend.
 - New accounts should be active by default. Do not let a registration form set `is_staff` or `is_superuser`; those are administrative decisions.
-- Email is optional here. Section 6 needs a real address to send alerts, so add a prompt and validation there if you want the full experience.
+- Email is optional here. Section 7 needs a real address to send alerts, so add a prompt and validation there if you want the full experience.
 
 Password validators are configured in `settings.py`:
 
@@ -2398,7 +2408,7 @@ Other habits that belong in every review:
 - Use parameterised ORM queries. Never build SQL with f-strings from user input.
 - Do not log passwords, tokens or full session values.
 - Keep `SECRET_KEY` out of source control. Rotating it invalidates sessions and password-reset tokens, so treat it like a key, not a configuration detail.
-- Rate-limit login and registration. Django itself does not include a rate limiter; Section 8 discusses options such as a reverse-proxy limit or `django-axes`.
+- Rate-limit login and registration. Django itself does not include a rate limiter; Section 9 discusses options such as a reverse-proxy limit or `django-axes`.
 - Use Django's `check --deploy` before launch. It flags many of these settings, not all.
 
 [TOC](#toc)
@@ -2462,19 +2472,443 @@ Manual checks:
 
 <a id="h_70"></a>
 
-# Section 5 — Seeing the Shape: Charts with Matplotlib
+# Section 5 — Talk Local: Internationalization, Regions and Locale
+
+> **The brief.** Make the stock dashboard feel local without forking it. Present the interface in English and Italian, let a signed-in user choose a region and time zone, show prices in the right currency and with the right number separators, format timestamps in the right zone, and make the JSON API answer in the caller's language. Store one canonical price; localise only at the edge.
+
+An application that only speaks English and only shows dollars is not wrong for an English-speaking US audience. It is simply smaller than it needs to be. Internationalization is the work of making the software *capable* of other languages and conventions; localization is the work of supplying a particular language and its conventions. This section builds both, with one important rule: **do not duplicate the business logic per language**. The price stays a price. The instant stays an instant. Only the representation changes.
+
+![Figure 10 — One request passes through language selection, a translation catalogue, the user's regional preferences and a single formatting layer.](images/fig15_locale_pipeline.png)
+
+*Figure 10 — One request passes through language selection, a translation catalogue, the user's regional preferences and a single formatting layer.*
+
+<a id="h_71"></a>
+
+## 5.1 The challenge: three locale tasks
+
+The working solution is a small, standalone Django project. It reuses the stock-dashboard idea and adds a `LocalePreference` model. The three tasks are cumulative:
+
+1. **Translate the interface.** Provide English and Italian, language-prefixed URLs (`/en/...`, `/it/...`), a language switcher, translated template text, form labels and flash messages. The Italian catalogue must be a real `.po`/`.mo` pair, not a dictionary lookup hidden in a view.
+2. **Respect regions and time zones.** Let a signed-in user choose `US`, `EU` or `UK` and a time zone. Display the stored USD price in the regional currency, with locale-correct separators and symbol placement, and display the observation time in the user's zone.
+3. **Make the API locale-aware.** Return the same underlying data as JSON, but honour `Accept-Language`, accept `?lang=` and `?region=` overrides, and format the price and timestamp for that locale.
+
+The reference project is in `sourcecode/section_5/working_solution`; the runnable scaffold is in `sourcecode/section_5/skeleton`.
+
+[TOC](#toc)
+
+<a id="h_72"></a>
+
+## 5.2 Internationalization, localization and locale
+
+The vocabulary matters because Django uses these words in specific ways.
+
+- **Internationalization (i18n)** is designing the code so text can be translated and formats can change. Django's `gettext` integration, language-aware URLs, `LANGUAGES`, `LOCALE_PATHS` and locale-aware formatting are i18n tools.
+- **Localization (l10n)** is the concrete adaptation: the Italian translation, the euro symbol, the comma decimal separator, the `Europe/Rome` time zone.
+- **Locale** is a combination of language and regional conventions. `it` is a language; Italy is a region; `it-IT` would be a language-region locale. In this project, language and region are deliberately separate choices: a user may read Italian while preferring UK prices and London time.
+- **Time zone** is not a language. `Europe/Malta` and `Europe/Rome` share a clock offset but are different identifiers. Store IANA names such as `Europe/Malta`, never a raw `+01:00` offset; offsets change with daylight saving.
+
+Django separates several concerns:
+
+| Concern | Django setting or tool | In this project |
+|---|---|---|
+| Available languages | `LANGUAGES` | English, Italian |
+| Current language | `LocaleMiddleware`, URL prefix, cookie | `/en/`, `/it/` |
+| Translation catalogue | `LOCALE_PATHS`, `.po`, `.mo` | `locale/it/LC_MESSAGES/` |
+| Time zone | `TIME_ZONE`, `timezone.activate()` | default UTC, user override |
+| Number/date formats | locale format modules, `formats` | `it` comma decimals |
+| Currency | application concern | region-to-currency mapping |
+
+Django does not have a built-in currency conversion service. That is application business logic, and this tutorial keeps it explicit, deterministic and labelled as illustrative.
+
+[TOC](#toc)
+
+<a id="h_73"></a>
+
+## 5.3 Configure languages, catalogues and middleware
+
+Start with the settings:
+
+```python
+LANGUAGE_CODE = "en"
+LANGUAGES = [
+    ("en", _("English")),
+    ("it", _("Italian")),
+]
+LOCALE_PATHS = [BASE_DIR / "locale"]
+USE_I18N = True
+USE_TZ = True
+TIME_ZONE = "UTC"
+LANGUAGE_COOKIE_NAME = "djangofinsim_language"
+```
+
+Three details are easy to miss:
+
+- **`LANGUAGES` must list every language you support.** A URL prefix for a language not in this list is not recognised by the language switcher and falls back.
+- **`LOCALE_PATHS` points at the directory containing language folders**, not at a single `.po` file.
+- **`USE_TZ = True`** makes stored datetimes timezone-aware. A price observed at a moment in time must not become a different moment because a reader is in another country.
+
+Add `LocaleMiddleware` after sessions and before common middleware:
+
+```python
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    # ...
+]
+```
+
+`LocaleMiddleware` chooses the active language from the URL prefix, then the language cookie, then `Accept-Language`, then `LANGUAGE_CODE`. On `/it/stocks/AAPL/`, the prefix wins. On the API, which is outside the prefix, the `Accept-Language` header is the natural signal.
+
+<a id="h_74"></a>
+
+### Prefix the human-facing pages
+
+The stock pages use `i18n_patterns`:
+
+```python
+from django.conf.urls.i18n import i18n_patterns
+
+urlpatterns = [
+    path("accounts/login/", auth_views.LoginView.as_view(...), name="login"),
+    path("i18n/", include("django.conf.urls.i18n")),
+    path("api/", include("api.urls")),
+    path("", RedirectView.as_view(url="/en/", permanent=False)),
+]
+
+urlpatterns += i18n_patterns(
+    path("", include("stocks.urls")),
+    prefix_default_language=True,
+)
+```
+
+This produces `/en/`, `/en/preferences/`, `/it/`, `/it/stocks/AAPL/`, and so on. The API and login stay outside the prefix because they are not localized pages: the API negotiates a language, and the login form can use the active cookie.
+
+`prefix_default_language=True` means even English has `/en/`. That makes URLs unambiguous and prevents an Italian cookie from changing what `/` means. The bare `/` redirects to `/en/`.
+
+[TOC](#toc)
+
+<a id="h_75"></a>
+
+## 5.4 Challenge 1: translate the interface
+
+Templates use Django's i18n tag library:
+
+```django
+{% load i18n %}
+<h1>{% translate "Latest prices" %}</h1>
+<p>
+  {% blocktranslate with region=region_label currency=currency tz=preference.time_zone %}
+  Region: {{ region }} · Currency: {{ currency }} · Time zone: {{ tz }}
+  {% endblocktranslate %}
+</p>
+```
+
+The rules:
+
+- **`{% translate %}`** marks a short string for extraction and translation.
+- **`{% blocktranslate %}`** is for sentences with variables. The variable names become placeholders such as `%(region)s` in the catalogue. Translators can reorder them without touching code.
+- **`{% get_current_language as LANGUAGE_CODE %}`** gives the active language code. Use it for `<html lang="...">`; the working template does.
+- **`{% get_available_languages as LANGUAGES %}`** gives the list for the switcher.
+
+Python strings use `gettext` or `gettext_lazy`:
+
+```python
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
+
+messages.success(request, _("Preferences saved."))
+
+class Region(models.TextChoices):
+    US = "US", _lazy("United States")
+```
+
+Use **lazy** translations for strings evaluated at import time, such as model choices, form labels and settings. Use **non-lazy** `gettext` in a request path, where the active language is already known.
+
+<a id="h_76"></a>
+
+### Extract and compile the catalogue
+
+```bash
+python manage.py makemessages -l it --no-wrap
+# edit locale/it/LC_MESSAGES/django.po
+python manage.py compilemessages
+```
+
+`makemessages` scans Python and templates for translatable strings. `compilemessages` turns the human-editable `.po` file into the binary `.mo` file Django reads at runtime. The working solution commits both files so a reader does not need gettext installed just to run the project; contributors who change strings do.
+
+A `.po` entry looks like this:
+
+```po
+msgid "Latest prices"
+msgstr "Prezzi più recenti"
+
+msgid "Showing prices in %(currency)s for %(region)s."
+msgstr "Prezzi in %(currency)s per %(region)s."
+```
+
+Do not translate variable names or placeholders. Do preserve punctuation that belongs to the sentence. Do not concatenate translated fragments to build a sentence; word order differs. Give the translator a complete sentence.
+
+<a id="h_77"></a>
+
+### The language switcher
+
+The switcher is a POST form:
+
+```django
+<form method="post" action="{% url 'set_language' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <select name="language" onchange="this.form.submit()">
+    {% for code, name in LANGUAGES %}
+      <option value="{{ code }}"{% if code == LANGUAGE_CODE %} selected{% endif %}>{{ name }}</option>
+    {% endfor %}
+  </select>
+</form>
+```
+
+`set_language` is provided by `django.conf.urls.i18n`. It activates the chosen language, stores it in `LANGUAGE_COOKIE_NAME`, and redirects to `next` if that URL is safe. It is a POST because changing the language is a state change; a GET link could be followed by a crawler or prefetcher. The hidden `next` keeps the reader on the same page when possible.
+
+[TOC](#toc)
+
+<a id="h_78"></a>
+
+## 5.5 Regions, currencies and honest rates
+
+The database stores one canonical price in USD. A signed-in user has a `LocalePreference`:
+
+```python
+class LocalePreference(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    region = models.CharField(max_length=2, choices=Region.choices, default=Region.EU)
+    time_zone = models.CharField(max_length=48, choices=TIMEZONE_CHOICES,
+                                 default="Europe/Malta")
+```
+
+The region maps to a currency:
+
+```python
+REGION_CURRENCY = {"US": "USD", "EU": "EUR", "UK": "GBP"}
+RATES = {"USD": Decimal("1.00"), "EUR": Decimal("0.92"), "GBP": Decimal("0.79")}
+```
+
+The rates are **illustrative**, not live market data. The working solution says so in code, in the README and in the interface. In a production system you would store a rate with its source and timestamp, refresh it from a provider, and handle stale rates. You would not silently use yesterday's number indefinitely.
+
+The formatting service does the important work:
+
+```python
+def display_price(price_usd, currency, language=None):
+    amount = (Decimal(price_usd) * RATES[currency]).quantize(Decimal("0.01"))
+    return format_money(amount, currency, language)
+
+def format_money(amount, currency, language=None):
+    with translation.override(language) if language else nullcontext():
+        text = formats.number_format(amount, decimal_pos=2,
+                                     use_l10n=True, force_grouping=True)
+        active = translation.get_language() or "en"
+    symbol = CURRENCY_SYMBOL[currency]
+    return f"{text} {symbol}" if active.startswith("it") else f"{symbol}{text}"
+```
+
+`number_format()` is the key: it uses the active locale's decimal separator and grouping separator. English produces `€1,234.56`; Italian produces `1.234,56 €`. Symbol placement is a display convention, not part of the number, so it is handled after formatting. The same underlying `Decimal` is used throughout; floats never touch money.
+
+The preference form writes the region and time zone and redirects to the chosen language prefix:
+
+```python
+if form.is_valid():
+    form.save()
+    language = form.cleaned_data["language"]
+    translation.activate(language)
+    response = redirect(f"/{language}/")
+    response.set_cookie(settings.LANGUAGE_COOKIE_NAME, language)
+    return response
+```
+
+A user can read Italian and choose UK prices. Language and region are independent on purpose.
+
+![Figure 11 — One stored USD price becomes three honest regional representations.](images/fig16_region_matrix.png)
+
+*Figure 11 — One stored USD price becomes three honest regional representations.*
+
+[TOC](#toc)
+
+<a id="h_79"></a>
+
+## 5.6 Time zones and locale-aware dates
+
+Every timestamp is stored with a time zone (effectively UTC in PostgreSQL and SQLite with `USE_TZ=True`). The display layer converts it:
+
+```python
+from zoneinfo import ZoneInfo
+from django.utils import timezone, formats, translation
+
+def format_observed_at(value, zone_name, language=None):
+    local = timezone.localtime(value, ZoneInfo(zone_name))
+    with translation.override(language) if language else nullcontext():
+        return formats.date_format(local, "SHORT_DATETIME_FORMAT")
+```
+
+Two separate concepts are happening:
+
+- **The instant** is fixed. The same observation is 16:00 UTC, 17:00 in Malta and 11:00 in New York on that date.
+- **The format** is local. `SHORT_DATETIME_FORMAT` resolves to the date and time pattern of the active language, so Italian and English readers see familiar ordering and separators.
+
+For a signed-in user, a small middleware activates the preferred time zone for the request:
+
+```python
+class UserTimeZoneMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.user.is_authenticated:
+            timezone.activate(preference_for(request.user).time_zone)
+        try:
+            return self.get_response(request)
+        finally:
+            timezone.deactivate()
+```
+
+The `finally` matters: worker threads are reused across requests, and a leftover timezone would leak into the next user's page. The API formats each timestamp explicitly instead of relying on request state, so it is correct for anonymous callers too.
+
+> **A word on dates.** Do not store localized strings. Store an instant and a timezone identifier, format at the edge, and pass ISO-8601 in APIs when a machine will consume it. Human-facing strings and machine-facing timestamps are different contracts.
+
+[TOC](#toc)
+
+<a id="h_80"></a>
+
+## 5.7 Challenge 3: a locale-aware API
+
+The API endpoint lives outside the language prefix:
+
+```text
+GET /api/prices/AAPL/?lang=it&region=EU
+```
+
+It uses the same formatting service as the HTML page:
+
+```python
+language = request.query_params.get("lang") or request.LANGUAGE_CODE or "en"
+language = language.split("-")[0].lower()
+region = request.query_params.get("region") or preference.region
+
+with translation.override(language):
+    return Response({
+        "symbol": ticker.symbol,
+        "price": display_price(snapshot.price_usd, currency_for(region), language),
+        "currency": currency_for(region),
+        "observed_at": format_observed_at(snapshot.observed_at, zone_name, language),
+        "language": language,
+        "region": region,
+    })
+```
+
+The response for `lang=it&region=EU` contains values such as:
+
+```json
+{
+  "symbol": "AAPL",
+  "price": "92,00 €",
+  "price_usd": "100.0000",
+  "currency": "EUR",
+  "observed_at": "07/12/2026 17:00",
+  "language": "it",
+  "region": "EU",
+  "time_zone": "Europe/Malta"
+}
+```
+
+Two contracts are visible: `price` is for humans, `price_usd` is a canonical machine value. In a larger API you would also return an ISO-8601 timestamp field such as `observed_at_iso`, and document that localised fields are for display only. The Swagger page at `/api/docs/` is generated by `drf-spectacular`; it documents the query parameters and response shape.
+
+The API demonstrates the difference between the two language signals:
+
+- `?lang=it` is explicit and wins.
+- Without `?lang`, `Accept-Language: it` is used by `LocaleMiddleware`.
+- Without either, the fallback is English.
+
+`LocaleMiddleware` is doing the header negotiation; the endpoint only has to read `request.LANGUAGE_CODE`.
+
+[TOC](#toc)
+
+<a id="h_81"></a>
+
+## 5.8 Tests and checkpoint
+
+Run:
+
+```bash
+cd sourcecode/section_5/working_solution
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo_data --with-demo-user
+python manage.py test
+```
+
+The suite covers:
+
+- English and Italian dashboard rendering;
+- the language switcher setting the language cookie;
+- the preference form saving region, time zone and language;
+- dollar/euro/pound symbol placement and locale separators;
+- grouping and decimal separators (`€1,234.56` versus `1.234,56 €`);
+- time-zone conversion for the same instant;
+- translation activation with `override()`;
+- API `Accept-Language`, explicit `?lang`, explicit `?region`, invalid regions and unknown tickers;
+- seed data and demo-user idempotency.
+
+Manual checks:
+
+1. Visit `/en/` and `/it/`; confirm the navigation, labels and flash messages translate.
+2. Change the language selector; confirm the cookie and the URL prefix.
+3. Open Preferences, choose EU / Europe/Malta / Italian; confirm the redirect to `/it/` and euro formatting.
+4. Change to US / New York / English; confirm dollar formatting and a different observation time.
+5. Call `/api/prices/AAPL/?lang=it&region=EU`; confirm `price` uses a comma and `€`.
+6. Call the same endpoint with header `Accept-Language: it` and no `lang`; confirm Italian.
+7. Open `/api/docs/` and inspect the query parameters.
+8. Break a `.po` placeholder deliberately; confirm `compilemessages` reports it. Restore it.
+
+> **If you get stuck.** Compare `config/settings.py`, `config/urls.py`, `stocks/models.py`, `stocks/middleware.py`, `stocks/services/formatting.py`, `stocks/views.py`, `api/views.py`, the templates and `locale/it/LC_MESSAGES/django.po` with the working solution. The skeleton has the routes, models and page shells but leaves the catalogue, preference flow and formatting functions as TODOs.
+
+[TOC](#toc)
+
+<a id="h_82"></a>
+
+## 5.9 Troubleshooting and extensions
+
+**Every string stays English** — the `.mo` file is missing, stale, or the language is not in `LANGUAGES`. Run `compilemessages`, confirm `LOCALE_PATHS`, and visit `/it/` explicitly.
+
+**The language switcher returns 405** — it is a GET link. Use a POST form with `{% csrf_token %}` and a `next` field.
+
+**The URL prefix is ignored** — `i18n_patterns` is missing, `LocaleMiddleware` is in the wrong position, or a custom URLconf bypasses the prefix.
+
+**Prices look American in Italian** — the code is using `floatformat` or a Python f-string rather than `formats.number_format()`; `floatformat` does not apply territorial separators. Keep formatting in one service and test both locales.
+
+**A timestamp is one hour off** — a fixed offset or the server timezone was used instead of the IANA zone. Store UTC, convert with `zoneinfo`/`timezone.localtime()`, and test a daylight-saving boundary.
+
+**`gettext` at import time shows English** — a non-lazy translation was evaluated before the request language was active. Use `gettext_lazy` for module-level strings.
+
+**The API ignores `Accept-Language`** — `LocaleMiddleware` is missing, the header is absent, or the endpoint overrides the language unconditionally. Keep an explicit precedence order and document it.
+
+**Extend it.** Add a third language and its catalogue. Add a language cookie banner. Localise the admin (Django ships many translations). Add a currency provider with caching and stale-rate warnings. Add `observed_at_iso` to the API and a versioned contract. Add locale-aware sorting with `django.contrib.postgres` collations. Add right-to-left layout for a language such as Arabic and test the whole page, not just one label. Add screenshot tests for the `/en/` and `/it/` pages. Add a translation coverage check to CI.
+
+[TOC](#toc)
+
+<a id="h_83"></a>
+
+# Section 6 — Seeing the Shape: Charts with Matplotlib
 
 > **The brief.** On the stock page, draw a line chart of stored prices. Let the visitor choose the last day, week, month or year. The chart must be generated on the server, returned as an image, and work even when there is no data.
 
 Numbers in a table are precise but hard to read. A chart is a compression algorithm for the eye: it turns hundreds of observations into a shape. The challenge is not "call a plotting library". It is choosing an honest range, handling missing data, keeping the endpoint fast enough, and making the image accessible.
 
-![Figure 10 — The chart page: range controls, a server-generated line, and recent values.](images/fig08_chart.png)
+![Figure 12 — The chart page: range controls, a server-generated line, and recent values.](images/fig08_chart.png)
 
-*Figure 10 — The chart page: range controls, a server-generated line, and recent values.*
+*Figure 12 — The chart page: range controls, a server-generated line, and recent values.*
 
-<a id="h_71"></a>
+<a id="h_84"></a>
 
-## 5.1 Why generate the chart on the server?
+## 6.1 Why generate the chart on the server?
 
 There are two common approaches.
 
@@ -2482,13 +2916,13 @@ There are two common approaches.
 
 **Server-side charts** (Matplotlib, Plotly static export) render a PNG or SVG on the server. They work without JavaScript, are easy to email or include in a report, and keep the rendering logic in Python. They are static images: no hover tooltips unless you add an image map or overlay.
 
-This section uses server-side Matplotlib because it fits the book's progression: the same price table that feeds the HTML page can feed an image endpoint, and the chart is immediately usable in an email (Section 6) or a PDF. In a dashboard with heavy interaction, a client-side library is often the better choice. The architecture question is more important than the library.
+This section uses server-side Matplotlib because it fits the book's progression: the same price table that feeds the HTML page can feed an image endpoint, and the chart is immediately usable in an email (Section 7) or a PDF. In a dashboard with heavy interaction, a client-side library is often the better choice. The architecture question is more important than the library.
 
 [TOC](#toc)
 
-<a id="h_72"></a>
+<a id="h_85"></a>
 
-## 5.2 Matplotlib in a web process
+## 6.2 Matplotlib in a web process
 
 Matplotlib is designed for scripts and notebooks, not web workers. Three rules keep it safe:
 
@@ -2511,7 +2945,7 @@ Matplotlib is designed for scripts and notebooks, not web workers. Three rules k
    return buffer.getvalue()
    ```
 
-Matplotlib objects are not thread-safe in every respect. Each request creates its own `Figure` and `Canvas`; do not reuse a global figure across requests. If chart generation becomes CPU-heavy, move it to a queue and cache the result (see 5.6).
+Matplotlib objects are not thread-safe in every respect. Each request creates its own `Figure` and `Canvas`; do not reuse a global figure across requests. If chart generation becomes CPU-heavy, move it to a queue and cache the result (see 6.6).
 
 Install it:
 
@@ -2519,13 +2953,13 @@ Install it:
 pip install "matplotlib>=3.8,<4"
 ```
 
-On a minimal Linux server you may also need the `libfreetype` and font packages. The `python:3.12-slim` Docker image in Section 8 includes a note about this.
+On a minimal Linux server you may also need the `libfreetype` and font packages. The `python:3.12-slim` Docker image in Section 9 includes a note about this.
 
 [TOC](#toc)
 
-<a id="h_73"></a>
+<a id="h_86"></a>
 
-## 5.3 The chart service
+## 6.3 The chart service
 
 The service lives at `stocks/services/charts.py`. It has one public job: turn a symbol, a set of snapshots and a period into a PNG buffer. The view does not know about colours; the service does not know about HTTP.
 
@@ -2601,9 +3035,9 @@ The template could check `has_data` and show a text message instead, and it does
 
 [TOC](#toc)
 
-<a id="h_74"></a>
+<a id="h_87"></a>
 
-## 5.4 The endpoint and the period controls
+## 6.4 The endpoint and the period controls
 
 The page is `/stocks/<symbol>/?period=1m`. The image is `/stocks/<symbol>/chart.png?period=1m`. Keeping them separate means the browser can cache the image independently (or not, as we choose) and the page can re-render its text without regenerating the chart.
 
@@ -2662,9 +3096,9 @@ The links use a relative query string (`?period=1w`), so they preserve the curre
 
 [TOC](#toc)
 
-<a id="h_75"></a>
+<a id="h_88"></a>
 
-## 5.5 The data table below the chart
+## 6.5 The data table below the chart
 
 The reference page keeps the table. A chart is a summary; the table is the evidence. Each row shows the observation time, price and source. The source column matters: if a row says `demo`, the visitor knows the point was generated locally.
 
@@ -2672,9 +3106,9 @@ The table also gives the page a no-JavaScript, copyable, screen-readable represe
 
 [TOC](#toc)
 
-<a id="h_76"></a>
+<a id="h_89"></a>
 
-## 5.6 Performance, caching and honesty
+## 6.6 Performance, caching and honesty
 
 A chart request does real work: query, sort, layout, rasterise. At low traffic it is invisible. At high traffic it can become the most expensive endpoint on the site. Options, in increasing order of complexity:
 
@@ -2705,14 +3139,14 @@ Two sources of dishonesty to avoid:
 
 [TOC](#toc)
 
-<a id="h_77"></a>
+<a id="h_90"></a>
 
-## 5.7 Tests and checkpoint
+## 6.7 Tests and checkpoint
 
 Run:
 
 ```bash
-cd sourcecode/section_5/working_solution
+cd sourcecode/section_6/working_solution
 USE_SQLITE=1 python manage.py check
 USE_SQLITE=1 python manage.py test
 ```
@@ -2741,9 +3175,9 @@ Manual checks:
 
 [TOC](#toc)
 
-<a id="h_78"></a>
+<a id="h_91"></a>
 
-## 5.8 Troubleshooting and extensions
+## 6.8 Troubleshooting and extensions
 
 **`ImportError: Cannot load backend 'TkAgg'`** — Matplotlib is trying to use a GUI backend. Set `Agg` before importing pyplot, or import `Figure`/`FigureCanvasAgg` directly as the working solution does.
 
@@ -2755,25 +3189,25 @@ Manual checks:
 
 **Memory grows over time** — close figures explicitly (`plt.close(figure)`) if you use pyplot, and avoid retaining buffers. The working solution creates a new `Figure` per request and lets it be collected; large-scale use should still be load-tested.
 
-**Extend it.** Add a volume chart below the price chart. Add a moving average line. Add a date-range picker and validate it. Add a "download CSV" link for the visible range. Cache the PNG with a latest-snapshot key. Add a chart to the email in Section 6 as an inline image. Replace Matplotlib with an interactive client chart and compare the trade-offs in a short design note.
+**Extend it.** Add a volume chart below the price chart. Add a moving average line. Add a date-range picker and validate it. Add a "download CSV" link for the visible range. Cache the PNG with a latest-snapshot key. Add a chart to the email in Section 7 as an inline image. Replace Matplotlib with an interactive client chart and compare the trade-offs in a short design note.
 
 [TOC](#toc)
 
-<a id="h_79"></a>
+<a id="h_92"></a>
 
-# Section 6 — The Signal: Sending Email
+# Section 7 — The Signal: Sending Email
 
 > **The brief.** Watch prices while nobody is looking. Create a command that emails a user when a stock goes above or below a chosen value. Then add a button to the website that emails the signed-in user a list of the latest stock prices.
 
 Email is the oldest reliable notification channel on the internet. It is asynchronous, works on every device, leaves a record, and does not require the user to keep a browser tab open. It is also easy to get wrong: duplicate storms, missing SPF records, blocking SMTP calls inside a web request, and alerts that fire on every scheduled run are all common failures. This section builds the smallest useful alert system and names the production concerns it does not solve.
 
-![Figure 11 — A price alert moves from a rule to a quote check to an email.](images/fig09_email.png)
+![Figure 13 — A price alert moves from a rule to a quote check to an email.](images/fig09_email.png)
 
-*Figure 11 — A price alert moves from a rule to a quote check to an email.*
+*Figure 13 — A price alert moves from a rule to a quote check to an email.*
 
-<a id="h_80"></a>
+<a id="h_93"></a>
 
-## 6.1 Transactional email vs marketing email
+## 7.1 Transactional email vs marketing email
 
 Django is a good fit for **transactional email**: a message triggered by one user's action or one user's rule. Password resets, receipts, alert notifications and price summaries are transactional. Bulk newsletters are a different problem: list management, unsubscribe links, rendering across email clients, deliverability analytics and anti-spam compliance.
 
@@ -2790,9 +3224,9 @@ The first is asynchronous and must be idempotent. The second is synchronous: the
 
 [TOC](#toc)
 
-<a id="h_81"></a>
+<a id="h_94"></a>
 
-## 6.2 Email backends: console, file, memory, SMTP
+## 7.2 Email backends: console, file, memory, SMTP
 
 Django's email layer is configured by `EMAIL_BACKEND`. The backend decides where a message actually goes.
 
@@ -2849,9 +3283,9 @@ A `DEFAULT_FROM_EMAIL` of `noreply@example.com` is fine for the console. For rea
 
 [TOC](#toc)
 
-<a id="h_82"></a>
+<a id="h_95"></a>
 
-## 6.3 The alert model
+## 7.3 The alert model
 
 The alert is a small rule with an owner, a target, a threshold, a direction and a cooldown marker:
 
@@ -2890,7 +3324,7 @@ ALERT_COOLDOWN_HOURS = int(os.getenv("ALERT_COOLDOWN_HOURS", "24"))
 
 The threshold is a `Decimal`, not a float, for the same reason prices are Decimals. Comparing money as binary floats invites edge cases such as `190.49999999999997 >= 190.50`.
 
-<a id="h_83"></a>
+<a id="h_96"></a>
 
 ### "Crossed" is doing some work here
 
@@ -2905,9 +3339,9 @@ The tutorial uses the simpler "current price meets the condition" rule so the be
 
 [TOC](#toc)
 
-<a id="h_84"></a>
+<a id="h_97"></a>
 
-## 6.4 The alert form and ownership
+## 7.4 The alert form and ownership
 
 The form exposes the ticker, threshold and direction. The user is **not** a form field:
 
@@ -2948,9 +3382,9 @@ Deletion is POST-only via `@require_POST`. A GET link that deletes data is a bug
 
 [TOC](#toc)
 
-<a id="h_85"></a>
+<a id="h_98"></a>
 
-## 6.5 Challenge 1: the `check_alerts` command
+## 7.5 Challenge 1: the `check_alerts` command
 
 The command is scheduled, not clicked. Run it manually first:
 
@@ -3008,7 +3442,7 @@ Why catch per alert instead of letting one exception abort the whole command? A 
 
 `--dry-run` is not a decoration. It lets an operator see which alerts would fire without sending email or moving the cooldown. Any command that sends messages should have a dry-run mode.
 
-<a id="h_86"></a>
+<a id="h_99"></a>
 
 ### Scheduling it
 
@@ -3018,13 +3452,13 @@ On Linux/macOS, cron:
 */15 * * * * cd /srv/djangofinsim && /srv/djangofinsim/.venv/bin/python manage.py check_alerts >> /var/log/djangofinsim-alerts.log 2>&1
 ```
 
-On Windows, Task Scheduler can run the same command with the virtual environment's `python.exe`. Section 8 discusses systemd timers and container schedulers. Whatever the scheduler, make the command **idempotent within the cooldown** and make it safe to run manually at the same time as the scheduled run. A database row lock or a "last run" marker can prevent concurrent evaluation if that matters; for this tutorial, the cooldown and the low stakes are enough.
+On Windows, Task Scheduler can run the same command with the virtual environment's `python.exe`. Section 9 discusses systemd timers and container schedulers. Whatever the scheduler, make the command **idempotent within the cooldown** and make it safe to run manually at the same time as the scheduled run. A database row lock or a "last run" marker can prevent concurrent evaluation if that matters; for this tutorial, the cooldown and the low stakes are enough.
 
 [TOC](#toc)
 
-<a id="h_87"></a>
+<a id="h_100"></a>
 
-## 6.6 Challenge 2: email the latest prices from the website
+## 7.6 Challenge 2: email the latest prices from the website
 
 The button is a POST form on the dashboard:
 
@@ -3072,9 +3506,9 @@ If you want live quotes in the email, fetch them in a background job and email t
 
 [TOC](#toc)
 
-<a id="h_88"></a>
+<a id="h_101"></a>
 
-## 6.7 Deliverability, privacy and trust
+## 7.7 Deliverability, privacy and trust
 
 An email that lands in spam is not a notification. The production basics:
 
@@ -3095,14 +3529,14 @@ Privacy matters too. A price alert reveals interest in a ticker. Do not expose o
 
 [TOC](#toc)
 
-<a id="h_89"></a>
+<a id="h_102"></a>
 
-## 6.8 Tests and checkpoint
+## 7.8 Tests and checkpoint
 
 Run:
 
 ```bash
-cd sourcecode/section_6/working_solution
+cd sourcecode/section_7/working_solution
 USE_SQLITE=1 python manage.py check
 USE_SQLITE=1 python manage.py test
 ```
@@ -3134,9 +3568,9 @@ Manual checks:
 
 [TOC](#toc)
 
-<a id="h_90"></a>
+<a id="h_103"></a>
 
-## 6.9 Troubleshooting and extensions
+## 7.9 Troubleshooting and extensions
 
 **No email appears** — check `EMAIL_BACKEND`. The console backend prints to the terminal running the server or command; the locmem backend stores messages in memory for tests only. Run the command directly and read stdout.
 
@@ -3152,21 +3586,21 @@ Manual checks:
 
 [TOC](#toc)
 
-<a id="h_91"></a>
+<a id="h_104"></a>
 
-# Section 7 — The Atlas: Putting Headquarters on a Map
+# Section 8 — The Atlas: Putting Headquarters on a Map
 
 > **The brief.** When a visitor opens a stock, show the company's head office on a Google Map with a pin at its coordinates. Store the address and coordinates with the ticker. Make the page work even when no map API key is configured.
 
 A price is a number. A location is a story. The head office tells you where the company is anchored, which regulator and timezone apply, and what the commute looks like. This section adds geospatial data to the model, renders a map, and treats the map key as the secret it is.
 
-![Figure 12 — The stock page with a head-office pin and address card.](images/fig10_map.png)
+![Figure 14 — The stock page with a head-office pin and address card.](images/fig10_map.png)
 
-*Figure 12 — The stock page with a head-office pin and address card.*
+*Figure 14 — The stock page with a head-office pin and address card.*
 
-<a id="h_92"></a>
+<a id="h_105"></a>
 
-## 7.1 What maps need
+## 8.1 What maps need
 
 To put a pin on a map you need three things:
 
@@ -3185,9 +3619,9 @@ The fallback in the working solution is an OpenStreetMap embed. It is not a Goog
 
 [TOC](#toc)
 
-<a id="h_93"></a>
+<a id="h_106"></a>
 
-## 7.2 Add headquarters fields to the model
+## 8.2 Add headquarters fields to the model
 
 The migration `0002_ticker_hq_location.py` adds four fields:
 
@@ -3242,9 +3676,9 @@ The command uses `update_or_create`, so running it twice does not duplicate tick
 
 [TOC](#toc)
 
-<a id="h_94"></a>
+<a id="h_107"></a>
 
-## 7.3 Configure the Google Maps key
+## 8.3 Configure the Google Maps key
 
 Create an API key in the Google Cloud Console:
 
@@ -3273,9 +3707,9 @@ The template branches on the key and on the presence of coordinates. If either i
 
 [TOC](#toc)
 
-<a id="h_95"></a>
+<a id="h_108"></a>
 
-## 7.4 The map template
+## 8.4 The map template
 
 The page provides a container with the coordinates in data attributes:
 
@@ -3326,9 +3760,9 @@ The API key is rendered into the page. If the template is cached and shared betw
 
 [TOC](#toc)
 
-<a id="h_96"></a>
+<a id="h_109"></a>
 
-## 7.5 The no-key and no-coordinate fallbacks
+## 8.5 The no-key and no-coordinate fallbacks
 
 The template has three branches:
 
@@ -3362,9 +3796,9 @@ Why not silently use Google without a key? Because the JavaScript API will fail,
 
 [TOC](#toc)
 
-<a id="h_97"></a>
+<a id="h_110"></a>
 
-## 7.6 Server-side vs client-side geocoding
+## 8.6 Server-side vs client-side geocoding
 
 The tutorial stores coordinates, so no geocoding happens at request time. If you need to turn an address into coordinates:
 
@@ -3390,9 +3824,9 @@ Add a `--dry-run`, logging, retries and a review step. A wrong coordinate is wor
 
 [TOC](#toc)
 
-<a id="h_98"></a>
+<a id="h_111"></a>
 
-## 7.7 Privacy, cost and reliability
+## 8.7 Privacy, cost and reliability
 
 Maps are third-party content. When a visitor loads the page, their browser contacts Google or OpenStreetMap, sending the page URL, IP address and browser details. That may be personal data under privacy laws. Disclose it in your privacy policy, and consider a click-to-load map so the request happens only after consent.
 
@@ -3416,14 +3850,14 @@ The tests assert that rendering the page makes **no server-side network calls**.
 
 [TOC](#toc)
 
-<a id="h_99"></a>
+<a id="h_112"></a>
 
-## 7.8 Tests and checkpoint
+## 8.8 Tests and checkpoint
 
 Run:
 
 ```bash
-cd sourcecode/section_7/working_solution
+cd sourcecode/section_8/working_solution
 USE_SQLITE=1 python manage.py check
 USE_SQLITE=1 python manage.py test
 ```
@@ -3453,9 +3887,9 @@ Manual checks:
 
 [TOC](#toc)
 
-<a id="h_100"></a>
+<a id="h_113"></a>
 
-## 7.9 Troubleshooting and extensions
+## 8.9 Troubleshooting and extensions
 
 **The map is grey** — the key is invalid, restricted to the wrong referrer, or the Maps JavaScript API is not enabled. Open the browser console and the Network tab. Check the Google Cloud project.
 
@@ -3471,21 +3905,21 @@ Manual checks:
 
 [TOC](#toc)
 
-<a id="h_101"></a>
+<a id="h_114"></a>
 
-# Section 8 — Open to the World: Deploying on a Public Webserver
+# Section 9 — Open to the World: Deploying on a Public Webserver
 
 > **The brief.** Take the observatory out of `runserver` and put it on the public internet. Run Django behind Gunicorn, put Nginx in front for TLS, serve static files, use PostgreSQL, keep secrets out of code, add health checks and backups, and obtain a signed certificate on Linux, macOS and Windows.
 
-Up to now the site has been a well-kept secret on `127.0.0.1`. A public deployment is not one command; it is a set of promises: the process restarts, the database survives a reboot, the certificate renews, static files load, secrets are not in Git, and an error page does not reveal the source code. This section walks through the production shape and gives you the artefacts to reproduce it. The certificate challenge is developed in depth in Section 9.
+Up to now the site has been a well-kept secret on `127.0.0.1`. A public deployment is not one command; it is a set of promises: the process restarts, the database survives a reboot, the certificate renews, static files load, secrets are not in Git, and an error page does not reveal the source code. This section walks through the production shape and gives you the artefacts to reproduce it. The certificate challenge is developed in depth in Section 10.
 
-![Figure 13 — The public route: browser → TLS → Nginx → Gunicorn → Django → PostgreSQL.](images/fig11_deploy.png)
+![Figure 15 — The public route: browser → TLS → Nginx → Gunicorn → Django → PostgreSQL.](images/fig11_deploy.png)
 
-*Figure 13 — The public route: browser → TLS → Nginx → Gunicorn → Django → PostgreSQL.*
+*Figure 15 — The public route: browser → TLS → Nginx → Gunicorn → Django → PostgreSQL.*
 
-<a id="h_102"></a>
+<a id="h_115"></a>
 
-## 8.1 What changes when the site is public
+## 9.1 What changes when the site is public
 
 `runserver` is a development server. It is single-process-ish, reloads on change, serves static files itself, is not hardened, and prints tracebacks. None of that belongs on the internet.
 
@@ -3507,11 +3941,11 @@ The application code barely changes. The environment, process model and perimete
 
 [TOC](#toc)
 
-<a id="h_103"></a>
+<a id="h_116"></a>
 
-## 8.2 Settings from the environment
+## 9.2 Settings from the environment
 
-The Section 8 project makes `DEBUG` off by default and refuses to start without a real secret outside a demo:
+The Section 9 project makes `DEBUG` off by default and refuses to start without a real secret outside a demo:
 
 ```python
 USE_SQLITE = env_bool("USE_SQLITE", False)
@@ -3545,9 +3979,9 @@ Put it in `/etc/djangofinsim/djangofinsim.env` with mode `600`, or in a secret m
 
 [TOC](#toc)
 
-<a id="h_104"></a>
+<a id="h_117"></a>
 
-## 8.3 Gunicorn: the application server
+## 9.3 Gunicorn: the application server
 
 Gunicorn is a pre-fork WSGI server. It starts worker processes and a master process that supervises them:
 
@@ -3609,9 +4043,9 @@ journalctl -u djangofinsim -f
 
 [TOC](#toc)
 
-<a id="h_105"></a>
+<a id="h_118"></a>
 
-## 8.4 Nginx: TLS, headers and static files
+## 9.4 Nginx: TLS, headers and static files
 
 Nginx faces the internet on 80 and 443. It terminates TLS, redirects HTTP, proxies to Gunicorn, and can add security headers.
 
@@ -3677,9 +4111,9 @@ WhiteNoise serves collected static files from Gunicorn, so Nginx does not need a
 
 [TOC](#toc)
 
-<a id="h_106"></a>
+<a id="h_119"></a>
 
-## 8.5 Docker
+## 9.5 Docker
 
 The project includes a production `Dockerfile` and `docker-compose.prod.yml`:
 
@@ -3710,9 +4144,9 @@ Two container cautions:
 
 [TOC](#toc)
 
-<a id="h_107"></a>
+<a id="h_120"></a>
 
-## 8.6 Windows and macOS
+## 9.6 Windows and macOS
 
 The stack is the same; the process supervisor changes.
 
@@ -3730,9 +4164,9 @@ Keep it running with NSSM or Task Scheduler. Terminate TLS with IIS + ARR (rever
 
 [TOC](#toc)
 
-<a id="h_108"></a>
+<a id="h_121"></a>
 
-## 8.7 Challenge 1: obtain a signed certificate
+## 9.7 Challenge 1: obtain a signed certificate
 
 A **signed certificate** is a file that binds a public key to a domain name and is signed by a certificate authority (CA) the browser trusts. It is not enough to encrypt traffic; the signature is what makes the padlock meaningful. A self-signed certificate encrypts, but every browser shows a warning because no public CA vouches for it.
 
@@ -3744,7 +4178,7 @@ There are two useful paths:
 | mkcert | Local development | Trusted only on machines where you installed the local CA |
 | Win-acme (Windows) | A real public domain on Windows/IIS | Publicly trusted (uses Let's Encrypt) |
 
-<a id="h_109"></a>
+<a id="h_122"></a>
 
 ### Prerequisites for a public certificate
 
@@ -3763,7 +4197,7 @@ curl -I http://stocks.example.com/.well-known/acme-challenge/test
 
 If DNS points elsewhere or port 80 is blocked, the challenge fails. No certificate tool can fix that.
 
-<a id="h_110"></a>
+<a id="h_123"></a>
 
 ### Linux: Certbot with Nginx
 
@@ -3795,7 +4229,7 @@ sudo certbot certonly --webroot -w /var/www/certbot \
 
 and reload Nginx in a deploy hook.
 
-<a id="h_111"></a>
+<a id="h_124"></a>
 
 ### macOS: Certbot
 
@@ -3817,7 +4251,7 @@ mkcert -cert-file certs/localhost.pem -key-file certs/localhost-key.pem localhos
 
 Point Nginx at those files for local HTTPS. The browser trusts it only because mkcert installed its local root CA on this machine. Do not distribute that root CA or use these certificates on a public site.
 
-<a id="h_112"></a>
+<a id="h_125"></a>
 
 ### Windows: Win-acme
 
@@ -3842,7 +4276,7 @@ mkcert -install
 mkcert -cert-file certs\localhost.pem -key-file certs\localhost-key.pem localhost 127.0.0.1
 ```
 
-<a id="h_113"></a>
+<a id="h_126"></a>
 
 ### Install and verify
 
@@ -3863,13 +4297,13 @@ openssl s_client -connect stocks.example.com:443 -servername stocks.example.com 
 
 The `curl` should return 200 or a login redirect over HTTPS, not a certificate error. The `openssl` output should show your domain as the subject and a public CA as the issuer.
 
-The working certificate scripts and a deeper troubleshooting walkthrough are in Section 9. That section's `generate_certificate.sh` supports Let's Encrypt and mkcert modes, and its Windows `.cmd` wraps Win-acme.
+The working certificate scripts and a deeper troubleshooting walkthrough are in Section 10. That section's `generate_certificate.sh` supports Let's Encrypt and mkcert modes, and its Windows `.cmd` wraps Win-acme.
 
 [TOC](#toc)
 
-<a id="h_114"></a>
+<a id="h_127"></a>
 
-## 8.8 Health checks, static files and backups
+## 9.8 Health checks, static files and backups
 
 **Health check.** `/healthz/` runs `SELECT 1` and returns 200 JSON when the database is reachable, 503 otherwise. It must not reveal exception details or require login. Use it from Docker, systemd, a load balancer and an external uptime monitor.
 
@@ -3888,9 +4322,9 @@ Retain more than one day, store off-host, encrypt, and **test a restore**. A bac
 
 [TOC](#toc)
 
-<a id="h_115"></a>
+<a id="h_128"></a>
 
-## 8.9 Security checklist and go-live
+## 9.9 Security checklist and go-live
 
 Before the first public request:
 
@@ -3919,9 +4353,9 @@ python manage.py check --deploy
 
 [TOC](#toc)
 
-<a id="h_116"></a>
+<a id="h_129"></a>
 
-## 8.10 Troubleshooting and extensions
+## 9.10 Troubleshooting and extensions
 
 **502 Bad Gateway from Nginx** — Gunicorn is down, bound to the wrong address, or timed out. Check `systemctl status djangofinsim`, `journalctl -u djangofinsim`, and `curl http://127.0.0.1:8000/healthz/`.
 
@@ -3939,21 +4373,21 @@ python manage.py check --deploy
 
 [TOC](#toc)
 
-<a id="h_117"></a>
+<a id="h_130"></a>
 
-# Section 9 — The Padlock: A Signed-Certificate Laboratory
+# Section 10 — The Padlock: A Signed-Certificate Laboratory
 
 > **The brief.** Obtain a real, signed TLS certificate. Use Let's Encrypt for a public domain and mkcert for local development. Do it on Linux, macOS and Windows, verify the chain, install it, and make renewal boring. The companion for this section is a well-commented shell script and a Windows batch script — no Django skeleton.
 
 A certificate is the part of HTTPS that users actually notice: the padlock. Encryption without identity is not enough; an attacker can encrypt traffic to a fake site. The signature on a certificate is a third party saying, "this public key belongs to this domain". This section makes that sentence concrete.
 
-![Figure 14 — A certificate chain from root to leaf, and the client that proves the domain.](images/fig12_tls_chain.png)
+![Figure 16 — A certificate chain from root to leaf, and the client that proves the domain.](images/fig12_tls_chain.png)
 
-*Figure 14 — A certificate chain from root to leaf, and the client that proves the domain.*
+*Figure 16 — A certificate chain from root to leaf, and the client that proves the domain.*
 
-<a id="h_118"></a>
+<a id="h_131"></a>
 
-## 9.1 What a signed certificate actually is
+## 10.1 What a signed certificate actually is
 
 A TLS certificate is a small data structure containing:
 
@@ -3980,9 +4414,9 @@ The **private key** must never be transmitted, committed, emailed or baked into 
 
 [TOC](#toc)
 
-<a id="h_119"></a>
+<a id="h_132"></a>
 
-## 9.2 ACME and Let's Encrypt
+## 10.2 ACME and Let's Encrypt
 
 Let's Encrypt is a free, automated CA. It uses the **ACME** protocol (Automatic Certificate Management Environment):
 
@@ -3992,7 +4426,7 @@ Let's Encrypt is a free, automated CA. It uses the **ACME** protocol (Automatic 
 4. The CA fetches it from the public internet and verifies the token.
 5. The CA issues a certificate; the client saves it and reloads the web server.
 
-There is also **DNS-01**, which proves control by creating a DNS TXT record. It is required for wildcard certificates and useful when port 80 is blocked. This lab uses HTTP-01 because it is the simplest and the Section 8 Nginx configuration already exposes the challenge directory.
+There is also **DNS-01**, which proves control by creating a DNS TXT record. It is required for wildcard certificates and useful when port 80 is blocked. This lab uses HTTP-01 because it is the simplest and the Section 9 Nginx configuration already exposes the challenge directory.
 
 Prerequisites:
 
@@ -4008,9 +4442,9 @@ A Let's Encrypt certificate lasts **90 days**. Automation is not optional; manua
 
 [TOC](#toc)
 
-<a id="h_120"></a>
+<a id="h_133"></a>
 
-## 9.3 Linux: issue a certificate
+## 10.3 Linux: issue a certificate
 
 On Ubuntu/Debian:
 
@@ -4020,7 +4454,7 @@ sudo apt install -y certbot
 sudo mkdir -p /var/www/certbot
 ```
 
-Make sure Nginx serves the challenge directory (the Section 8 config does):
+Make sure Nginx serves the challenge directory (the Section 9 config does):
 
 ```nginx
 location /.well-known/acme-challenge/ {
@@ -4032,7 +4466,7 @@ location /.well-known/acme-challenge/ {
 Then use the script:
 
 ```bash
-cd sourcecode/section_9/working_solution
+cd sourcecode/section_10/working_solution
 sudo DOMAIN=stocks.example.com \
      EMAIL=admin@example.com \
      WEBROOT=/var/www/certbot \
@@ -4077,9 +4511,9 @@ The staging CA is untrusted by browsers and has separate rate limits. The script
 
 [TOC](#toc)
 
-<a id="h_121"></a>
+<a id="h_134"></a>
 
-## 9.4 macOS: issue a certificate
+## 10.4 macOS: issue a certificate
 
 For a public domain, install Certbot with Homebrew:
 
@@ -4117,9 +4551,9 @@ For an internal demo, this is fine. For a public production site, a small Linux 
 
 [TOC](#toc)
 
-<a id="h_122"></a>
+<a id="h_135"></a>
 
-## 9.5 Windows: issue a certificate
+## 10.5 Windows: issue a certificate
 
 On Windows the practical public-certificate client is **win-acme** (`wacs.exe`). Download it from [win-acme.com](https://www.win-acme.com/) and run the interactive wizard once to understand the options, or use the companion batch file.
 
@@ -4158,9 +4592,9 @@ Win-acme can create a Scheduled Task for renewal. Test it with `--test` (staging
 
 [TOC](#toc)
 
-<a id="h_123"></a>
+<a id="h_136"></a>
 
-## 9.6 The companion scripts, line by line
+## 10.6 The companion scripts, line by line
 
 `generate_certificate.sh` is deliberately verbose. The interesting parts:
 
@@ -4204,9 +4638,9 @@ The scripts are **working solutions**, not skeletons. Read them, run `--help`, a
 
 [TOC](#toc)
 
-<a id="h_124"></a>
+<a id="h_137"></a>
 
-## 9.7 Install, reload and verify
+## 10.7 Install, reload and verify
 
 Point Nginx at the files:
 
@@ -4264,9 +4698,9 @@ Use an external service (SSL Labs, `testssl.sh`) for a deeper review of protocol
 
 [TOC](#toc)
 
-<a id="h_125"></a>
+<a id="h_138"></a>
 
-## 9.8 Renewal and monitoring
+## 10.8 Renewal and monitoring
 
 A certificate is a subscription, not a one-off file.
 
@@ -4313,9 +4747,9 @@ Automate it and alert. A monitoring system that checks only "is the page up" may
 
 [TOC](#toc)
 
-<a id="h_126"></a>
+<a id="h_139"></a>
 
-## 9.9 The challenge, troubleshooting and extensions
+## 10.9 The challenge, troubleshooting and extensions
 
 **The challenge.** Obtain a signed certificate on each platform you can access: Linux with Certbot (webroot or standalone), macOS with mkcert for local development, Windows with win-acme or mkcert. Install the public certificate in Nginx or IIS, reload, and prove with `openssl s_client` that the served chain is valid. Then run a staging renewal with `--dry-run` and explain what would happen in production.
 
@@ -4345,42 +4779,45 @@ Automate it and alert. A monitoring system that checks only "is the page up" may
 
 ### A
 
-- **ACME protocol** — [9.2](#h_119), [9.3](#h_120), [9.4](#h_121), [9.5](#h_122)
+- **ACME protocol** — [10.2](#h_132), [10.3](#h_133), [10.4](#h_134), [10.5](#h_135)
 - **Age calculation** — [1.8](#h_25), [2.5](#h_36), [2.1](#h_32)
 - **API (Application Programming Interface)** — [2.1](#h_32), [2.2](#h_33), [3.9](#h_56)
-- **API keys** — [2.7](#h_38), [7.3](#h_94), [8.2](#h_103)
+- **API keys** — [2.7](#h_38), [8.3](#h_107), [9.2](#h_116)
 - **Authentication** — [4.2](#h_62), [4.3](#h_63)
-- **Authorisation** — [4.1](#h_61), [4.5](#h_65), [6.4](#h_84)
+- **Authorisation** — [4.1](#h_61), [4.5](#h_65), [7.4](#h_97)
+- **Accept-Language** — [5.7](#h_80)
 
 ### B
 
-- **Backups** — [8.8](#h_114)
+- **Backups** — [9.8](#h_127)
 - **Blocking users** — [4.5](#h_65), [4.6](#h_66)
 
 ### C
 
-- **Certbot** — [8.7](#h_108), [9.2](#h_119), [9.3](#h_120), [9.4](#h_121)
-- **Certificates, signed** — [8.7](#h_108), [9.1](#h_118), [9.2](#h_119)
-- **Charts** — [5.1](#h_71), [5.3](#h_73)
-- **CI/CD** — [8.9](#h_115)
+- **Certbot** — [9.7](#h_121), [10.2](#h_132), [10.3](#h_133), [10.4](#h_134)
+- **Certificates, signed** — [9.7](#h_121), [10.1](#h_131), [10.2](#h_132)
+- **Charts** — [6.1](#h_84), [6.3](#h_86)
+- **CI/CD** — [9.9](#h_128)
 - **Code blocks** — [1.5](#h_22)
 - **CORS** — [2.6](#h_37)
 - **CSRF protection** — [1.5](#h_22), [2.6](#h_37), [4.7](#h_67)
+- **Currency conversion** — [5.5](#h_78)
 
 ### D
 
 - **Database indexes** — [3.3](#h_49), [3.10](#h_57)
 - **Decimal vs float** — [3.10](#h_57)
-- **Demo fallback** — [2.7](#h_38), [3.7](#h_54), [6.5](#h_85)
+- **Demo fallback** — [2.7](#h_38), [3.7](#h_54), [7.5](#h_98)
 - **Django admin** — [4.6](#h_66)
 - **Django project structure** — [0.8](#h_13), [1.2](#h_18)
-- **Docker** — [3.2](#h_45), [8.5](#h_106)
+- **Docker** — [3.2](#h_45), [9.5](#h_119)
+- **Daylight saving time** — [5.6](#h_79)
 
 ### E
 
-- **Email alerts** — [6.3](#h_82), [6.5](#h_85)
-- **Email deliverability** — [6.7](#h_88)
-- **Environment variables** — [8.2](#h_103)
+- **Email alerts** — [7.3](#h_95), [7.5](#h_98)
+- **Email deliverability** — [7.7](#h_101)
+- **Environment variables** — [9.2](#h_116)
 - **Exact age** — [1.8](#h_25), [2.5](#h_36)
 
 ### F
@@ -4391,21 +4828,23 @@ Automate it and alert. A monitoring system that checks only "is the page up" may
 ### G
 
 - **GET and POST** — [1.7](#h_24), [2.2](#h_33)
-- **Google Maps** — [7.3](#h_94), [7.4](#h_95)
-- **Gunicorn** — [8.3](#h_104)
+- **Google Maps** — [8.3](#h_107), [8.4](#h_108)
+- **Gunicorn** — [9.3](#h_117)
+- **gettext** — [5.4](#h_75)
 
 ### H
 
-- **Health checks** — [8.8](#h_114)
-- **HSTS** — [4.7](#h_67), [8.4](#h_105)
+- **Health checks** — [9.8](#h_127)
+- **HSTS** — [4.7](#h_67), [9.4](#h_118)
 - **HTTP status codes** — [2.2](#h_33)
-- **HTTPS** — [8.7](#h_108), [9.1](#h_118)
+- **HTTPS** — [9.7](#h_121), [10.1](#h_131)
 
 ### I
 
-- **Idempotency** — [3.10](#h_57), [6.5](#h_85)
+- **Idempotency** — [3.10](#h_57), [7.5](#h_98)
 - **Indexes (database)** — [3.3](#h_49), [3.10](#h_57)
 - **Installation** — [0.4](#h_5), [1.2](#h_18)
+- **Internationalization (i18n)** — [5.2](#h_72), [5.3](#h_73)
 
 ### J
 
@@ -4413,20 +4852,25 @@ Automate it and alert. A monitoring system that checks only "is the page up" may
 
 ### L
 
-- **Let's Encrypt** — [8.7](#h_108), [9.2](#h_119)
-- **Logging** — [8.8](#h_114)
+- **Let's Encrypt** — [9.7](#h_121), [10.2](#h_132)
+- **Languages and language switching** — [5.3](#h_73), [5.4](#h_75)
+- **LocalePreference** — [5.5](#h_78)
+- **Localization (l10n)** — [5.2](#h_72), [5.6](#h_79)
+- **Locale-aware API** — [5.7](#h_80)
+- **Logging** — [9.8](#h_127)
 
 ### M
 
-- **Management commands** — [3.7](#h_54), [6.5](#h_85)
-- **Matplotlib** — [5.2](#h_72), [5.3](#h_73)
+- **Management commands** — [3.7](#h_54), [7.5](#h_98)
+- **Matplotlib** — [6.2](#h_85), [6.3](#h_86)
 - **Migrations** — [3.5](#h_52)
-- **mkcert** — [8.7](#h_108), [9.6](#h_123)
+- **mkcert** — [9.7](#h_121), [10.6](#h_136)
 - **Models** — [3.4](#h_51)
 
 ### N
 
-- **Nginx** — [8.4](#h_105)
+- **Number formatting** — [5.6](#h_79)
+- **Nginx** — [9.4](#h_118)
 
 ### O
 
@@ -4437,7 +4881,7 @@ Automate it and alert. A monitoring system that checks only "is the page up" may
 - **Passwords** — [4.2](#h_62), [4.4](#h_64)
 - **PostgreSQL** — [3.2](#h_45), [3.3](#h_49)
 - **Price snapshots** — [3.3](#h_49), [3.4](#h_51)
-- **PriceAlert** — [6.3](#h_82)
+- **PriceAlert** — [7.3](#h_95)
 
 ### Q
 
@@ -4445,6 +4889,7 @@ Automate it and alert. A monitoring system that checks only "is the page up" may
 
 ### R
 
+- **Regions and currencies** — [5.5](#h_78)
 - **Rate limiting** — [2.9](#h_40), [4.7](#h_67)
 - **Registration** — [4.4](#h_64)
 - **REST** — [2.1](#h_32), [2.2](#h_33)
@@ -4453,20 +4898,22 @@ Automate it and alert. A monitoring system that checks only "is the page up" may
 
 - **Sessions** — [1.10](#h_27), [1.11](#h_28)
 - **Skeletons** — [0.2](#h_3), [0.10](#h_15)
-- **SMTP** — [6.2](#h_81)
+- **SMTP** — [7.2](#h_94)
 - **SQL injection** — [4.7](#h_67)
-- **Static files** — [8.8](#h_114)
+- **Static files** — [9.8](#h_127)
 - **Swagger** — [2.3](#h_34), [2.8](#h_39)
-- **Systemd** — [8.3](#h_104)
+- **Systemd** — [9.3](#h_117)
 
 ### T
 
+- **Time zones** — [5.6](#h_79)
+- **Translation catalogues** — [5.4](#h_75)
 - **Tables** — [1.5](#h_22), [3.3](#h_49)
 - **Templates** — [1.5](#h_22)
-- **Tests** — [1.12](#h_29), [2.10](#h_41), [3.11](#h_58), [4.8](#h_68), [5.7](#h_77), [6.8](#h_89), [7.8](#h_99)
-- **TLS** — [8.7](#h_108), [9.1](#h_118), [9.2](#h_119)
+- **Tests** — [1.12](#h_29), [2.10](#h_41), [3.11](#h_58), [4.8](#h_68), [5.8](#h_81), [6.7](#h_90), [7.8](#h_102), [8.8](#h_112)
+- **TLS** — [9.7](#h_121), [10.1](#h_131), [10.2](#h_132)
 - **Tokens and sessions** — [1.10](#h_27), [4.7](#h_67)
-- **Troubleshooting** — [1.13](#h_30), [2.11](#h_42), [3.12](#h_59), [4.9](#h_69), [5.8](#h_78), [6.9](#h_90), [7.9](#h_100), [8.10](#h_116), [9.9](#h_126)
+- **Troubleshooting** — [1.13](#h_30), [2.11](#h_42), [3.12](#h_59), [4.9](#h_69), [5.9](#h_82), [6.8](#h_91), [7.9](#h_103), [8.9](#h_113), [9.10](#h_129), [10.9](#h_139)
 
 ### U
 
@@ -4479,7 +4926,7 @@ Automate it and alert. A monitoring system that checks only "is the page up" may
 
 ### W
 
-- **Win-acme** — [8.7](#h_108), [9.5](#h_122)
+- **Win-acme** — [9.7](#h_121), [10.5](#h_135)
 
 ### Y
 

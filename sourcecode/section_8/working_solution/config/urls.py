@@ -5,11 +5,8 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
 
 from api.views import api_docs
-from stocks.views import healthz
 
 urlpatterns = [
-    # Public health check used by Docker, systemd and load balancers.
-    path("healthz/", healthz, name="healthz"),
     path("admin/", admin.site.urls),
     # Authentication
     path(

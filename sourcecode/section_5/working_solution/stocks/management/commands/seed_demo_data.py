@@ -1,49 +1,59 @@
+"""Create demo users, tickers and deterministic USD price snapshots."""
+from datetime import datetime, time, timedelta
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
-from django.db import transaction
+from django.utils import timezone
 
-from stocks.models import Ticker
-from stocks.services.finance import demo_price_series, save_price_points
+from stocks.models import LocalePreference, PriceSnapshot, Region, Ticker
 
-
-DEMO_TICKERS = [
-    ("AAPL", "Apple Inc."),
-    ("MSFT", "Microsoft Corporation"),
-    ("GOOGL", "Alphabet Inc."),
-    ("NVDA", "NVIDIA Corporation"),
-    ("TSLA", "Tesla, Inc."),
-]
+SEED = {
+    "AAPL": ("Apple Inc.", Decimal("190.00")),
+    "MSFT": ("Microsoft Corporation", Decimal("420.00")),
+    "GOOGL": ("Alphabet Inc.", Decimal("150.00")),
+    "AMZN": ("Amazon.com, Inc.", Decimal("180.00")),
+    "TSLA": ("Tesla, Inc.", Decimal("240.00")),
+}
 
 
 class Command(BaseCommand):
-    help = "Create demo tickers and deterministic price history (no network required)."
+    help = "Seed five tickers, 30 days of prices and a demo user."
 
     def add_arguments(self, parser):
-        parser.add_argument(
-            "--days",
-            type=int,
-            default=365,
-            help="How many days of daily demo history to generate (default: 365).",
-        )
+        parser.add_argument("--days", type=int, default=30)
+        parser.add_argument("--with-demo-user", action="store_true")
 
-    @transaction.atomic
     def handle(self, *args, **options):
-        days = max(options["days"], 7)
-        total_points = 0
+        days = max(1, min(options["days"], 365))
+        today = timezone.localdate()
+        count = 0
+        for symbol, (name, base) in SEED.items():
+            ticker, _ = Ticker.objects.update_or_create(symbol=symbol, defaults={"name": name})
+            for offset in range(days):
+                day = today - timedelta(days=offset)
+                observed = datetime.combine(day, time(16, 0), tzinfo=ZoneInfo("UTC"))
+                # Deterministic wiggle, no random dependency at test time.
+                factor = Decimal(str(1 + ((offset * 7) % 13 - 6) / 100))
+                PriceSnapshot.objects.update_or_create(
+                    ticker=ticker,
+                    observed_at=observed,
+                    defaults={"price_usd": (base * factor).quantize(Decimal("0.01")), "source": "demo"},
+                )
+                count += 1
 
-        for symbol, name in DEMO_TICKERS:
-            ticker, _ = Ticker.objects.update_or_create(
-                symbol=symbol, defaults={"name": name}
+        if options["with_demo_user"]:
+            User = get_user_model()
+            user, created = User.objects.get_or_create(
+                username="demo", defaults={"email": "demo@example.com"}
             )
-            points = demo_price_series(symbol, days=days)
-            save_price_points(ticker, points)
-            total_points += len(points)
-            self.stdout.write(
-                f"Seeded {symbol}: {len(points)} price points (demo source)"
+            if created:
+                user.set_password("demo-password-123")
+                user.save(update_fields=["password"])
+            LocalePreference.objects.get_or_create(
+                user=user, defaults={"region": Region.EU, "time_zone": "Europe/Malta"}
             )
+            self.stdout.write(self.style.WARNING("Demo user: demo / demo-password-123"))
 
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"Demo data ready: {len(DEMO_TICKERS)} tickers, "
-                f"{total_points} generated points."
-            )
-        )
+        self.stdout.write(self.style.SUCCESS(f"Seeded {len(SEED)} tickers and {count} snapshots."))

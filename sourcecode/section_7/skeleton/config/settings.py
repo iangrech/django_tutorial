@@ -1,54 +1,46 @@
+"""Django settings for the stock tracker tutorial.
+
+The project is configured for PostgreSQL by default and for SQLite when
+``USE_SQLITE=1`` is set.  That makes the tutorial easy to run locally while
+keeping the automated tests fast and self-contained.
 """
-Django settings for the Section 7 DjangoFinSim project.
 
-The project is intentionally environment driven: the same code runs against
-SQLite for tests/demos and PostgreSQL for the normal local setup.
-
-Quick start (no PostgreSQL needed):
-    USE_SQLITE=1 python manage.py migrate
-    USE_SQLITE=1 python manage.py seed_demo_data --with-demo-user
-
-See README.md for the PostgreSQL and Google Maps setup.
-"""
 from pathlib import Path
 import os
-
-from dotenv import load_dotenv
+from urllib.parse import unquote, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Load a local .env file when present. Real environment variables always win,
-# which is what production platforms expect.
-load_dotenv(BASE_DIR / ".env")
+
+def _load_dotenv(path: Path) -> None:
+    """Load a tiny subset of .env syntax without adding a dependency.
+
+    Existing environment variables always win, so .env is only a convenience
+    for local development.
+    """
+
+    if not path.exists():
+        return
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip("\"'")
+        if key:
+            os.environ.setdefault(key, value)
 
 
-def env_bool(name: str, default: bool = False) -> bool:
-    """Read a boolean such as USE_SQLITE=1 or DJANGO_DEBUG=true."""
-    value = os.environ.get(name)
-    if value is None:
-        return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
+_load_dotenv(BASE_DIR / ".env")
 
-
-def env_list(name: str, default: str = "") -> list[str]:
-    """Read a comma-separated environment variable into a clean list."""
-    raw = os.environ.get(name, default)
-    return [item.strip() for item in raw.split(",") if item.strip()]
-
-
-# ---------------------------------------------------------------------------
-# Core settings
-# ---------------------------------------------------------------------------
-# This is a tutorial development key. Never reuse it in production; Section 8
-# shows how to require a real DJANGO_SECRET_KEY when DEBUG is off.
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "django-insecure-section7-dev-only-change-me",
-)
-DEBUG = env_bool("DJANGO_DEBUG", True)
-ALLOWED_HOSTS = env_list(
-    "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver"
-)
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-change-me-in-production")
+DEBUG = os.getenv("DJANGO_DEBUG", "1").lower() in {"1", "true", "yes", "on"}
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
+    if host.strip()
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -57,10 +49,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    # Third party
     "rest_framework",
     "drf_spectacular",
-    # Local apps
     "stocks",
     "api",
 ]
@@ -97,9 +87,9 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # ---------------------------------------------------------------------------
-# Database: PostgreSQL by default, SQLite for tests/demos
+# Database
 # ---------------------------------------------------------------------------
-USE_SQLITE = env_bool("USE_SQLITE", False)
+USE_SQLITE = os.getenv("USE_SQLITE", "0").lower() in {"1", "true", "yes", "on"}
 
 if USE_SQLITE:
     DATABASES = {
@@ -108,69 +98,77 @@ if USE_SQLITE:
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+elif os.getenv("DATABASE_URL"):
+    database_url = urlparse(os.environ["DATABASE_URL"])
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": unquote(database_url.path.lstrip("/")),
+            "USER": unquote(database_url.username or ""),
+            "PASSWORD": unquote(database_url.password or ""),
+            "HOST": database_url.hostname or "localhost",
+            "PORT": database_url.port or "5432",
+        }
+    }
 else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.environ.get("POSTGRES_DB", "djangofinsim"),
-            "USER": os.environ.get("POSTGRES_USER", "djangofinsim"),
-            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "djangofinsim"),
-            "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
-            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-            "CONN_MAX_AGE": 60,
+            "NAME": os.getenv("DB_NAME", "stocks"),
+            "USER": os.getenv("DB_USER", "stocks"),
+            "PASSWORD": os.getenv("DB_PASSWORD", "stocks"),
+            "HOST": os.getenv("DB_HOST", "localhost"),
+            "PORT": os.getenv("DB_PORT", "5432"),
         }
     }
 
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
-    },
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
 LANGUAGE_CODE = "en-us"
-TIME_ZONE = "UTC"
+TIME_ZONE = os.getenv("DJANGO_TIME_ZONE", "UTC")
 USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# ---------------------------------------------------------------------------
-# Authentication routes
-# ---------------------------------------------------------------------------
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "stocks:home"
+LOGIN_REDIRECT_URL = "stock_list"
 LOGOUT_REDIRECT_URL = "login"
 
-# ---------------------------------------------------------------------------
-# Django REST Framework + OpenAPI schema
-# ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
-    "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticatedOrReadOnly",
-    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    "PAGE_SIZE": 50,
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "DjangoFinSim API",
-    "DESCRIPTION": (
-        "Read-only API for tickers and price snapshots. "
-        "Interactive documentation lives at /api/docs/."
-    ),
+    "TITLE": "Stock Tracker API",
+    "DESCRIPTION": "Read-only price data collected by the stock tracker tutorial.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
 
 # ---------------------------------------------------------------------------
-# Google Maps
+# Email (Section 7 uses these)
 # ---------------------------------------------------------------------------
-# Put the key in .env (never in source control). Without a key the detail page
-# falls back to an OpenStreetMap iframe, so the project still works offline.
-GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "")
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+)
+EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "1").lower() in {"1", "true", "yes", "on"}
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Stock Tracker <noreply@example.com>")
+EMAIL_TIMEOUT = 10
+
+# Number of hours to wait before notifying the same alert again.
+ALERT_COOLDOWN_HOURS = int(os.getenv("ALERT_COOLDOWN_HOURS", "24"))

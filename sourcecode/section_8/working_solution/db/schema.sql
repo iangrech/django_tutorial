@@ -1,4 +1,4 @@
--- Reference schema for DjangoFinSim Section 7.
+-- Reference schema for DjangoFinSim Section 8.
 --
 -- Django migrations are the source of truth; this file is provided so you can
 -- inspect or bootstrap the two tables manually. Table names match Django's

@@ -1,162 +1,132 @@
-from datetime import timedelta
-from io import StringIO
-from unittest.mock import patch
+"""Tests for translation, regions, time zones and localized formatting."""
+from datetime import datetime, timezone as dt_timezone
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import translation
 
-from .models import PriceSnapshot, Ticker
-
-
-@override_settings(
-    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"]
+from .models import LocalePreference, PriceSnapshot, Region, Ticker
+from .services.formatting import (
+    convert_usd,
+    display_price,
+    format_observed_at,
+    format_money,
 )
-class StockPageTests(TestCase):
+
+User = get_user_model()
+PASSWORD = "Str0ng-Locale-Pass-9842"
+FAST_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+
+@override_settings(PASSWORD_HASHERS=FAST_HASHERS)
+class LocalePageTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = get_user_model().objects.create_user(
-            username="learner", password="correct-horse-battery"
-        )
+        cls.user = User.objects.create_user(username="reader", password=PASSWORD)
         cls.ticker = Ticker.objects.create(symbol="AAPL", name="Apple Inc.")
-        cls.empty_ticker = Ticker.objects.create(symbol="EMPTY", name="No Data Corp")
-        now = timezone.now()
-        for hours_ago, price in [(0, "190.25"), (6, "188.10"), (30, "184.55")]:
-            PriceSnapshot.objects.create(
-                ticker=cls.ticker,
-                price=price,
-                observed_at=now - timedelta(hours=hours_ago),
-                source="test",
-            )
+        PriceSnapshot.objects.create(
+            ticker=cls.ticker,
+            price_usd=Decimal("100.0000"),
+            observed_at=datetime(2026, 12, 7, 16, 0, tzinfo=dt_timezone.utc),
+            source="test",
+        )
 
     def setUp(self):
         self.client.force_login(self.user)
 
-    def test_stock_pages_require_login(self):
+    def test_anonymous_user_is_redirected_to_login(self):
         self.client.logout()
-        response = self.client.get(reverse("stock_list"))
+        response = self.client.get("/en/")
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/login/", response.url)
+        self.assertIn("/accounts/login/", response.url)
 
-        response = self.client.get(reverse("stock_detail", args=["AAPL"]))
+    def test_english_dashboard_uses_dollar_format(self):
+        LocalePreference.objects.create(
+            user=self.user, region=Region.US, time_zone="America/New_York"
+        )
+        response = self.client.get("/en/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Latest prices")
+        self.assertContains(response, "United States")
+        self.assertContains(response, "$100.00")
+
+    def test_italian_dashboard_is_translated_and_uses_euro_format(self):
+        response = self.client.get("/it/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Prezzi più recenti")
+        self.assertContains(response, "Unione europea")
+        self.assertContains(response, "92,00 €")
+        self.assertContains(response, 'lang="it"')
+
+    def test_language_switch_sets_language_cookie(self):
+        response = self.client.post(
+            reverse("set_language"),
+            {"language": "it", "next": "/en/"},
+        )
         self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.cookies["djangofinsim_language"].value, "it")
 
-    def test_stock_list_shows_latest_price(self):
-        response = self.client.get(reverse("stock_list"))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "AAPL")
-        self.assertContains(response, "$190.25")
-        self.assertContains(response, "EMPTY")
-
-    def test_detail_page_has_period_controls_image_and_table(self):
-        response = self.client.get(
-            reverse("stock_detail", args=["AAPL"]), {"period": "1w"}
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Last day")
-        self.assertContains(response, "Last week")
-        self.assertContains(response, "Last month")
-        self.assertContains(response, "Last year")
-        self.assertContains(response, "chart.png?period=1w")
-        self.assertContains(response, "is-active")
-        self.assertContains(response, "Data points")
-        self.assertContains(response, "AAPL")
-
-    def test_invalid_period_falls_back_to_one_month(self):
-        response = self.client.get(
-            reverse("stock_detail", args=["AAPL"]), {"period": "bogus"}
-        )
-        self.assertEqual(response.context["period"], "1m")
-        self.assertContains(response, "chart.png?period=1m")
-
-    def test_detail_no_data_state(self):
-        response = self.client.get(reverse("stock_detail", args=["EMPTY"]))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "No price data")
-        self.assertFalse(response.context["has_data"])
-
-    def test_chart_endpoint_returns_png(self):
-        response = self.client.get(
-            reverse("chart_png", args=["AAPL"]), {"period": "1m"}
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response["Content-Type"], "image/png")
-        self.assertTrue(response.content.startswith(b"\x89PNG\r\n\x1a\n"))
-        self.assertIn("max-age=0", response["Cache-Control"])
-
-    def test_chart_endpoint_returns_placeholder_png_without_data(self):
-        response = self.client.get(reverse("chart_png", args=["EMPTY"]))
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response["Content-Type"], "image/png")
-        self.assertTrue(response.content.startswith(b"\x89PNG\r\n\x1a\n"))
-
-    def test_chart_endpoint_bad_ticker_is_404(self):
-        response = self.client.get(reverse("chart_png", args=["NOPE"]))
-        self.assertEqual(response.status_code, 404)
-
-    def test_bad_ticker_page_is_404(self):
-        response = self.client.get(reverse("stock_detail", args=["NOPE"]))
-        self.assertEqual(response.status_code, 404)
-
-    def test_all_chart_periods_render(self):
-        for period in ("1d", "1w", "1m", "1y"):
-            with self.subTest(period=period):
-                response = self.client.get(
-                    reverse("chart_png", args=["AAPL"]), {"period": period}
-                )
-                self.assertEqual(response.status_code, 200)
-                self.assertEqual(response["Content-Type"], "image/png")
-
-    def test_api_lists_tickers_and_prices(self):
-        response = self.client.get("/api/tickers/")
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(len(payload), 2)
-        aapl = next(row for row in payload if row["symbol"] == "AAPL")
-        self.assertEqual(aapl["latest_price"], "190.2500")
-
-        response = self.client.get("/api/tickers/aapl/prices/")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.json()), 3)
-
-    def test_swagger_docs_page_renders(self):
-        response = self.client.get("/api/docs/")
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Stock Tracker API")
-
-
-class SeedDemoDataCommandTests(TestCase):
-    def test_seed_creates_tickers_and_prices_without_network(self):
-        out = StringIO()
-        call_command("seed_demo_data", days=10, stdout=out)
-
-        self.assertEqual(Ticker.objects.count(), 5)
-        self.assertIn("Demo data ready", out.getvalue())
-        self.assertTrue(PriceSnapshot.objects.filter(ticker__symbol="AAPL").exists())
-        self.assertEqual(
-            PriceSnapshot.objects.filter(source="demo").count(),
-            PriceSnapshot.objects.count(),
-        )
-
-
-class FetchPricesCommandTests(TestCase):
-    def setUp(self):
-        self.ticker = Ticker.objects.create(symbol="MSFT", name="Microsoft")
-
-    @patch("stocks.management.commands.fetch_prices.get_price_history")
-    def test_fetch_command_stores_remote_points(self, mock_history):
-        mock_history.return_value = [
+    def test_preferences_page_saves_region_timezone_and_language(self):
+        response = self.client.post(
+            "/en/preferences/",
             {
-                "price": "410.50",
-                "observed_at": timezone.now(),
-                "source": "yahoo",
-            }
-        ]
+                "language": "it",
+                "region": Region.US,
+                "time_zone": "America/New_York",
+            },
+        )
+        self.assertRedirects(response, "/it/")
+        preference = LocalePreference.objects.get(user=self.user)
+        self.assertEqual(preference.region, Region.US)
+        self.assertEqual(preference.time_zone, "America/New_York")
+        self.assertEqual(response.cookies["djangofinsim_language"].value, "it")
 
-        out = StringIO()
-        call_command("fetch_prices", "--symbol", "MSFT", stdout=out)
+    def test_preferences_are_used_on_dashboard(self):
+        LocalePreference.objects.create(
+            user=self.user, region=Region.UK, time_zone="Europe/London"
+        )
+        response = self.client.get("/en/")
+        self.assertContains(response, "£79.00")
+        self.assertContains(response, "Europe/London")
 
-        self.assertEqual(PriceSnapshot.objects.count(), 1)
-        self.assertIn("stored 1 points from yahoo", out.getvalue())
+    def test_detail_page_localizes_price(self):
+        response = self.client.get("/it/stocks/AAPL/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Storico prezzi")
+        self.assertContains(response, "92,00 €")
+
+
+class FormattingTests(TestCase):
+    def test_currency_conversion_and_symbol_placement(self):
+        self.assertEqual(convert_usd(Decimal("100.00"), "EUR"), Decimal("92.00"))
+        self.assertEqual(display_price(Decimal("100.00"), "EUR", "en"), "€92.00")
+        self.assertEqual(display_price(Decimal("100.00"), "EUR", "it"), "92,00 €")
+        self.assertEqual(display_price(Decimal("100.00"), "USD", "it"), "100,00 $")
+
+    def test_money_uses_grouping_and_locale_separators(self):
+        self.assertEqual(format_money(Decimal("1234.56"), "EUR", "en"), "€1,234.56")
+        self.assertEqual(format_money(Decimal("1234.56"), "EUR", "it"), "1.234,56 €")
+
+    def test_same_instant_formats_differently_in_two_time_zones(self):
+        instant = datetime(2026, 12, 7, 16, 0, tzinfo=dt_timezone.utc)
+        malta = format_observed_at(instant, "Europe/Malta", "en")
+        new_york = format_observed_at(instant, "America/New_York", "en")
+        self.assertNotEqual(malta, new_york)
+
+    def test_translation_override_activates_italian(self):
+        with translation.override("it"):
+            self.assertEqual(translation.gettext("Latest prices"), "Prezzi più recenti")
+
+
+class SeedCommandTests(TestCase):
+    def test_seed_is_idempotent_and_creates_demo_user(self):
+        from django.core.management import call_command
+        from io import StringIO
+
+        call_command("seed_demo_data", days=2, with_demo_user=True, stdout=StringIO())
+        first_count = PriceSnapshot.objects.count()
+        call_command("seed_demo_data", days=2, with_demo_user=True, stdout=StringIO())
+        self.assertEqual(PriceSnapshot.objects.count(), first_count)
+        self.assertTrue(User.objects.filter(username="demo").exists())

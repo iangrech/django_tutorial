@@ -1,103 +1,141 @@
-# DjangoFinSim - Section 8: public deployment
+# DjangoFinSim - Section 8: Google Maps company headquarters
 
-A production-ready version of the cumulative DjangoFinSim app. It keeps the
-Section 7 headquarters map and API, hardens Django settings, serves static
-files with WhiteNoise and ships the assets needed to run it behind Nginx on
-Linux, Windows or macOS.
+A small, cumulative Django project for the tutorial. It tracks five companies,
+stores daily price snapshots and shows each company's headquarters on a map.
 
-## Features
+## What this section adds
 
-- Environment-driven settings with **DEBUG off by default**.
-- `DJANGO_SECRET_KEY` is mandatory whenever `DEBUG=0` (the app fails fast).
-- `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, secure cookies, HSTS, SSL redirect
-  and proxy-header toggles.
-- WhiteNoise static serving, PostgreSQL by default, gunicorn in production.
-- Public health check at `/healthz/` (runs `SELECT 1`; 503 if the DB is down).
-- Dockerfile + `docker-compose.prod.yml` (Postgres + web).
-- `deploy/nginx.conf` (TLS + HTTP->HTTPS + ACME), `deploy/djangofinsim.service`
-  (systemd), `deploy/README.md` (Linux/Windows/macOS, backups, renewals).
-- Tests still run with `USE_SQLITE=1`.
+- `Ticker` headquarters fields: `hq_name`, `hq_address`, `latitude`, `longitude`
+  (migration `stocks/0002_ticker_hq_location.py`, with a data backfill).
+- A Google Maps JavaScript API map with a pin on `/stocks/<symbol>/`.
+- A no-key fallback using an OpenStreetMap embed, clearly labelled on the page.
+- Login-protected stock pages, a seeded demo dataset and a read-only API.
 
-Deployment instructions live in **[`deploy/README.md`](deploy/README.md)**.
-
-## Local development
+## Quick start (SQLite, no PostgreSQL)
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate             # Windows: .venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-cp .env.example .env                  # SQLite + DEBUG for local work
+cp .env.example .env             # USE_SQLITE=1 is already set
 python manage.py migrate
 python manage.py seed_demo_data --with-demo-user
 python manage.py runserver
 ```
 
-Log in with `demo` / `demo-password-123` (change or remove it afterwards).
-To use PostgreSQL locally, run `docker compose up -d`, disable `USE_SQLITE` in
-`.env`, then `python manage.py migrate`.
+Open <http://127.0.0.1:8000/> and log in with `demo` /
+`demo-password-123`. Change that password or remove the demo user outside a
+local demo.
 
-## Production quick start
-
-```bash
-cp .env.production.example .env.production
-chmod 600 .env.production
-# edit it: secret key, domain, DB password, ALLOWED_HOSTS, CSRF origins
-docker compose -f docker-compose.prod.yml up -d --build
-curl -i http://127.0.0.1:8000/healthz/
-```
-
-Then install `deploy/nginx.conf` on the host and obtain a certificate (see
-`deploy/README.md` and Section 9). For bare metal, follow the Ubuntu steps in
-`deploy/README.md`: venv, `/etc/djangofinsim/djangofinsim.env`, `migrate`,
-`collectstatic`, systemd, Nginx.
-
-Generate the secret with:
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(64))"
-```
+To use PostgreSQL instead, see "PostgreSQL" below and unset `USE_SQLITE`.
 
 ## Routes
 
-| URL | Auth | Purpose |
-| --- | --- | --- |
-| `/` | login | Dashboard |
-| `/stocks/`, `/stocks/<symbol>/` | login | Tickers + HQ map |
-| `/login/`, `/logout/` | - | Authentication |
-| `/api/tickers/`, `/api/prices/` | public read | Read-only API |
-| `/api/schema/`, `/api/docs/` | public | OpenAPI schema + local explorer |
-| `/healthz/` | public | Liveness/readiness (DB check) |
-| `/admin/` | staff | Django admin |
+| URL | Purpose |
+| --- | --- |
+| `/` | Dashboard (login required) |
+| `/stocks/` | Ticker list (login required) |
+| `/stocks/<symbol>/` | Company detail + headquarters map (login required) |
+| `/login/`, `/logout/` | Django authentication |
+| `/api/tickers/`, `/api/tickers/<symbol>/` | Read-only ticker API |
+| `/api/prices/?ticker=AAPL` | Read-only price snapshots |
+| `/api/schema/` | OpenAPI 3 schema (drf-spectacular) |
+| `/api/docs/` | Self-contained API explorer (no CDN) |
+| `/admin/` | Django admin |
 
-## Commands
+The API is read-only and public; the HTML stock pages require a login.
+
+## Models
+
+`Ticker`: `symbol` (unique), `name`, `hq_name`, `hq_address`, `latitude`,
+`longitude`, timestamps. Coordinates use `DecimalField(max_digits=9,
+decimal_places=6)` so they display exactly as stored.
+
+`PriceSnapshot`: `ticker`, `price`, `observed_at`, `source`; unique on
+`(ticker, observed_at, source)` and indexed for newest-first history.
+
+## Management commands
 
 ```bash
-python manage.py seed_demo_data [--days N] [--with-demo-user]
-python manage.py fetch_prices [--symbols AAPL,MSFT]
-python manage.py collectstatic --noinput
-python manage.py migrate
+# Five tickers with real HQ addresses/coordinates + 30 deterministic days.
+python manage.py seed_demo_data
+python manage.py seed_demo_data --days 45 --with-demo-user
+
+# Optional live quote fetch from Stooq (uses the network; not used by tests).
+python manage.py fetch_prices
+python manage.py fetch_prices --symbols AAPL,MSFT
 ```
 
-## Validation
+Demo data uses these headquarters:
+
+| Symbol | HQ | Coordinates |
+| --- | --- | --- |
+| AAPL | Apple Park, One Apple Park Way, Cupertino, CA | 37.334900, -122.009000 |
+| MSFT | One Microsoft Way, Redmond, WA | 47.639600, -122.128400 |
+| GOOGL | 1600 Amphitheatre Parkway, Mountain View, CA | 37.422000, -122.084100 |
+| AMZN | 410 Terry Avenue North, Seattle, WA | 47.622500, -122.336200 |
+| TSLA | 1 Tesla Road, Austin, TX | 30.223400, -97.617300 |
+
+## Google Maps setup and key restriction
+
+1. In the Google Cloud console create (or select) a project.
+2. Enable **Maps JavaScript API** and set up billing/alerts.
+3. Create an API key, then restrict it:
+   - **Application restrictions:** HTTP referrers. Add only the hosts that
+     serve this app, e.g. `http://127.0.0.1:8000/*` for local development and
+     `https://stocks.example.com/*` in production.
+   - **API restrictions:** limit the key to *Maps JavaScript API* only.
+   - Keep quotas and billing alerts low; rotate the key if it leaks.
+4. Put it in `.env` (never in Git):
+
+   ```dotenv
+   GOOGLE_MAPS_API_KEY=your-browser-key
+   ```
+
+   `.env.example` contains an empty placeholder, and `.env` is ignored by
+   `.gitignore`.
+
+The key is necessarily visible to browsers, so restrictions - not secrecy - are
+what protect it. Do not reuse a server-side key here.
+
+Without a key the detail page shows the headquarters address and an
+OpenStreetMap iframe with a pin, plus a visible note explaining how to enable
+Google Maps. No Google request is made in that branch. Server-side tests never
+make map/network calls.
+
+## PostgreSQL
+
+```bash
+docker compose up -d          # starts postgres:16 with the djangofinsim database
+cp .env.example .env
+# edit .env: remove/disable USE_SQLITE, keep the POSTGRES_* values
+python manage.py migrate
+python manage.py seed_demo_data --with-demo-user
+python manage.py runserver
+```
+
+`db/schema.sql` is a reference version of the two tables; Django migrations
+remain the source of truth.
+
+## Tests
 
 ```bash
 USE_SQLITE=1 python manage.py check
 USE_SQLITE=1 python manage.py test
-USE_SQLITE=1 python manage.py collectstatic --noinput --dry-run
 ```
 
-Production defaults are exercised by `ProductionSettingsTests`; health checks
-by `HealthCheckTests`. The full suite never calls the network.
+The suite covers the model, login protection, map container/HQ content, the
+Google-key branch, the OpenStreetMap fallback, no-network rendering, command
+idempotency and the API/docs routes.
 
-## Layout
+## Project layout
 
 ```
 config/                 settings, URLs, WSGI/ASGI
-stocks/                 models, views (incl. healthz), commands, templates, tests
-api/                    DRF viewsets + OpenAPI explorer
-deploy/                 nginx.conf, djangofinsim.service, entrypoint.sh, README.md
-Dockerfile              production image (non-root, collectstatic, gunicorn)
-docker-compose.prod.yml Postgres + web
-.env.production.example production environment template
+stocks/                 Ticker/PriceSnapshot models, views, commands, templates, tests
+api/                    DRF serializers, viewsets, local API explorer
+db/schema.sql           reference PostgreSQL schema
+docker-compose.yml      local PostgreSQL
+.env.example            safe environment template
 ```

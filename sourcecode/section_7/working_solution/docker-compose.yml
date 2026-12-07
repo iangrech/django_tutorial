@@ -1,22 +1,20 @@
-# Local PostgreSQL for DjangoFinSim.
-# Start it with:  docker compose up -d
-# Then (with USE_SQLITE unset) run: python manage.py migrate
 services:
   db:
     image: postgres:16-alpine
+    container_name: stock_tracker_db
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-djangofinsim}
-      POSTGRES_USER: ${POSTGRES_USER:-djangofinsim}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-djangofinsim}
+      POSTGRES_DB: stocks
+      POSTGRES_USER: stocks
+      POSTGRES_PASSWORD: stocks
     ports:
       - "5432:5432"
     volumes:
-      - djangofinsim_pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-djangofinsim} -d ${POSTGRES_DB:-djangofinsim}"]
+      test: ["CMD-SHELL", "pg_isready -U stocks -d stocks"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  djangofinsim_pgdata:
+  postgres_data:

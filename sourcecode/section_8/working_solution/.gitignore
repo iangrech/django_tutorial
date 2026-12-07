@@ -3,9 +3,6 @@ __pycache__/
 .venv/
 db.sqlite3
 .env
-.env.production
-staticfiles/*
-!staticfiles/.gitkeep
-deploy/certs/
+staticfiles/
 .DS_Store
 *.log

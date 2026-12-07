@@ -1,0 +1,8 @@
+# Never commit certificates, private keys or a local mkcert CA.
+certs/
+*.pem
+*.key
+*.pfx
+*.p12
+.env
+.DS_Store

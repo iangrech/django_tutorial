@@ -1,4 +1,4 @@
-"""Section 7: add headquarters fields and backfill the five demo companies."""
+"""Section 8: add headquarters fields and backfill the five demo companies."""
 from decimal import Decimal
 
 from django.db import migrations, models
